@@ -226,7 +226,8 @@ def waterfall(clip_ids: list, component: str | None = None) -> dict:
                        "f": [round(float(v), 3) for v in res.psd_f[m]],
                        "db": [round(float(v), 2) for v in _db(res.psd_p[m])],
                        "lines": [{"label": ln["label"], "component": ln["component"],
-                                  "kind": ln["kind"], "hz": ln["hz"]} for ln in lines]})
+                                  "kind": ln["kind"], "harmonic": ln["harmonic"], "hz": ln["hz"]}
+                                 for ln in lines]})
     rpms = [res.rpm["rpm_used"] for _, res in clips]
     tracks = []
     if len(clips) < 2:
@@ -284,8 +285,8 @@ def summary(clip_id: str) -> dict:
     for ln in res.lines:
         if ln["kind"] not in an.DEFECT_KINDS or (comp and ln["component"] != comp):
             continue
-        if " " in ln["label"] and ln["label"].split()[-1].endswith("x"):
-            continue  # 1x only
+        if ln.get("harmonic", 1) > 1:
+            continue  # fundamentals only
         if rel_env is not None:
             # strongest envelope level anywhere in the line's slip band (+ match tolerance)
             tol = meta["cfg"]["analysis"]["match_tolerance_pct"] / 100.0

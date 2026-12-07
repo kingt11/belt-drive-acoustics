@@ -16,7 +16,7 @@ for (const c of golden.cases) {
   }
   c.lines.forEach((exp, i) => {
     const g = got[i];
-    for (const k of ["component", "kind", "label", "approx", "placeholder"]) {
+    for (const k of ["component", "kind", "label", "harmonic", "approx", "placeholder"]) {
       if (g[k] !== exp[k]) { console.error(`rpm ${c.rpm} #${i} ${k}: ${g[k]} != ${exp[k]}`); fails++; }
     }
     for (const k of ["hz", "lo", "hi"]) {

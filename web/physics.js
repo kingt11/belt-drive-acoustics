@@ -29,9 +29,12 @@
     return { BPFO: APPROX_BPFO * n * fr, BPFI: APPROX_BPFI * n * fr };
   }
 
-  function line(component, kind, label, hz, band, approx = false, placeholder = false) {
+  const harmonicLabel = (base, h) => (h === 1 ? base : `${base} ×${h} (harmonic)`);
+  const fmtG = (v) => String(+v.toPrecision(6));   // Python's {:g}
+
+  function line(component, kind, label, hz, band, approx = false, placeholder = false, harmonic = 1) {
     return {
-      component, kind, label, hz,
+      component, kind, label, harmonic, hz,
       lo: hz * (1.0 + band[0] / 100.0),
       hi: hz * (1.0 + band[1] / 100.0),
       approx: !!approx,
@@ -52,15 +55,19 @@
 
     const eng = cfg.engine;
     const fire = firingHz(rpm, eng.cylinders, eng.strokes || 4);
-    for (const h of FIRING_HARMONICS) lines.push(line("engine", "firing", `firing ${h}x`, fire * h, none));
+    const perRev = eng.cylinders / ((eng.strokes || 4) / 2.0);
+    for (const h of FIRING_HARMONICS)
+      lines.push(line("engine", "firing", harmonicLabel(`firing (${fmtG(perRev)} per rev)`, h), fire * h, none, false, false, h));
 
     const fc = crankHz(rpm);
-    for (const h of SHAFT_HARMONICS) lines.push(line(driverName, "shaft", `${h}x shaft`, fc * h, none));
+    for (const h of SHAFT_HARMONICS)
+      lines.push(line(driverName, "shaft", harmonicLabel("shaft speed", h), fc * h, none, false, false, h));
 
     const belt = cfg.belt;
     const fb = beltPassHz(rpm, dCrank, belt.length_mm);
     const beltPh = drvPh || !!belt.placeholder;
-    for (const h of BELT_HARMONICS) lines.push(line("belt", "belt_pass", `belt pass ${h}x`, fb * h, none, false, beltPh));
+    for (const h of BELT_HARMONICS)
+      lines.push(line("belt", "belt_pass", harmonicLabel("belt pass", h), fb * h, none, false, beltPh, h));
 
     for (const name of names) {
       const p = pulleys[name];
@@ -71,7 +78,8 @@
         fr = pulleyHz(rpm, dCrank, p.dia_mm);
         band = slip;
         ph = drvPh || !!p.placeholder;
-        for (const h of SHAFT_HARMONICS) lines.push(line(name, "shaft", `${h}x shaft`, fr * h, slip, false, ph));
+        for (const h of SHAFT_HARMONICS)
+          lines.push(line(name, "shaft", harmonicLabel("shaft speed", h), fr * h, slip, false, ph, h));
       }
       for (const b of p.bearings || []) {
         const bname = b.name || "bearing";
@@ -88,8 +96,7 @@
         for (const key of Object.keys(defs)) {
           const harmonics = ["BPFO", "BPFI", "BSF"].includes(key) ? DEFECT_HARMONICS : [1];
           for (const h of harmonics) {
-            const lab = `${bname} ${key}` + (h > 1 ? ` ${h}x` : "");
-            lines.push(line(name, key, lab, defs[key] * h, band, approx, ph));
+            lines.push(line(name, key, harmonicLabel(`${bname} ${key}`, h), defs[key] * h, band, approx, ph, h));
           }
         }
       }
@@ -143,7 +150,7 @@
     return cfg;
   }
 
-  const api = { crankHz, pulleyHz, beltPassHz, firingHz, bearingDefects, bearingDefectsApprox, predict, resolve };
+  const api = { harmonicLabel, crankHz, pulleyHz, beltPassHz, firingHz, bearingDefects, bearingDefectsApprox, predict, resolve };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.BeltPhysics = api;
 })(typeof self !== "undefined" ? self : this);

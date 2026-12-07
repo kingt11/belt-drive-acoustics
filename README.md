@@ -151,6 +151,39 @@ CPython on that local server, running the same `webapi.py`.
 - **Analyze recording:** pick a WAV to get findings, PSD and envelope plots with the predicted bands, and a peak table.
 - **Live mic:** a scrolling spectrogram with ticks for the selected component's predicted lines. **Record 15 s** saves a WAV named for the component and RPM, and analyzes it right away.
 
+## How the predictions are calculated
+
+The page's **How these are calculated** card shows these with your own numbers.
+
+1. **Crank:** `RPM ÷ 60` (e.g. 700 RPM = 11.67 Hz).
+2. **Each pulley:** `crank Hz × crank Ø ÷ pulley Ø`. Belt slip makes driven pulleys up to ~3 % slower, hence the bands.
+3. **Engine firing:** a 4-stroke fires each cylinder every 2 turns, so firings per turn = `cylinders ÷ 2` (3 for a six), giving firing Hz = `crank Hz × 3` = RPM ÷ 20. Lines marked **×2, ×3, ×4 (harmonic)** are multiples of that one frequency, not cylinder numbers. The phone mic misses the low fundamental but hears the multiples, which the tool uses to measure the real RPM.
+4. **Belt pass:** `π × crank Ø × crank Hz ÷ belt length`.
+5. **Bearing fault tones**, from shaft speed, ball count n, ball Ø d, pitch Ø D:
+   - BPFO (outer race): `n/2 × shaft × (1 − d/D)`
+   - BPFI (inner race): `n/2 × shaft × (1 + d/D)`
+   - BSF (ball): `D/(2d) × shaft × (1 − (d/D)²)`
+   - FTF (cage): `shaft/2 × (1 − d/D)`
+
+   With only a ball count, the rule of thumb BPFO ≈ 0.4·n·shaft, BPFI ≈ 0.6·n·shaft is used (marked `~`).
+6. **Shaft harmonics** ×2, ×3 for every pulley: strong ×1 suggests imbalance, strong ×2/×3 misalignment or looseness.
+
+## Where to probe
+
+The page has a tap-able diagram. It's generic: layouts vary, so match by **part**, not position. In short, probe the **stationary metal closest to each bearing**:
+
+| Part | Probe | Avoid |
+|---|---|---|
+| Alternator | front housing behind the pulley (mounting ear / through-bolt head); rear housing centre for the rear bearing | the pulley |
+| Power steering pump | pump body just behind the pulley, or a bolt into the pump | the reservoir (fluid noise) |
+| Water pump | a pump-housing bolt head next to the shaft, from the side and low | **the fan**, which shares the shaft |
+| Idler pulley | the centre bolt head (sits on the bearing) | the spinning pulley face |
+| Tensioner | pulley centre bolt; arm pivot bolt | the arm while running |
+| Crank | timing cover next to the crank seal | **the damper and its bolt** (they spin) |
+| Reference | a bracket or head bolt with nothing rotating nearby, to hear normal background | |
+
+Use the probe tip on bare metal with steady pressure. Mark spots with a paint pen so later recordings match. **Shut the engine off before moving the probe near the fan or belt.**
+
 ## Diagnose in this order
 
 1. **Water spray test** (engine running, while it squeaks): mist the ribbed side of the belt.

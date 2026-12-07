@@ -30,6 +30,22 @@ const fs = require("fs");
   await page.selectOption("#profileSel", "example");
   step("page loaded, example profile selected");
 
+  // "How these are calculated" uses the live profile and RPM
+  await page.click("#howCard summary");
+  const how = await page.textContent("#howBody");
+  if (!/700 ÷ 60 = 11\.67 Hz/.test(how) || !/fire 3 times per turn/.test(how)) fail("explainer content: " + how.slice(0, 200));
+  else step("explainer shows worked numbers");
+  const labels = await page.$$eval("#predTable td:nth-child(2)", (t) => t.map((x) => x.textContent));
+  if (!labels.includes("firing (3 per rev)") || labels.some((l) => /^firing [0-9]x$/.test(l))) fail("firing labels: " + labels.slice(0, 5));
+  else step("firing labels are self-explaining");
+
+  // "Where to probe": diagram renders and dots show instructions
+  const nDots = await page.$$eval("#probeDots g.dot", (d) => d.length);
+  await page.click("#probeDots g.dot:nth-child(4)");
+  const info = await page.textContent("#probeInfo");
+  if (nDots !== 7 || !/Idler pulley/.test(info)) fail(`probe guide: ${nDots} dots, info "${info.slice(0, 40)}"`);
+  else step("probe guide: 7 dots, tap shows instructions");
+
   await page.click("#advStart");
   await page.waitForSelector("#advBody:not(.hidden)", { timeout: 240000 })
     .catch(async () => fail("engine did not start: " + (await page.textContent("#advStatus"))));

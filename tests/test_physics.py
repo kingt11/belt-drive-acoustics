@@ -46,7 +46,7 @@ def test_fallback_is_flagged_approx():
 def test_slip_band_and_flags():
     cfg = config_mod.load(config_mod.EXAMPLE)
     lines = ph.predict(cfg, 1000)
-    alt = next(ln for ln in lines if ln["component"] == "alternator" and ln["label"] == "1x shaft")
+    alt = next(ln for ln in lines if ln["component"] == "alternator" and ln["label"] == "shaft speed")
     assert alt["hi"] == pytest.approx(alt["hz"])
     assert alt["lo"] == pytest.approx(alt["hz"] * 0.97)
     assert alt["placeholder"]

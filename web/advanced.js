@@ -258,8 +258,8 @@
       r.traces.forEach((t, i) => {
         const base = median(t.db) + i * STEP;   // on the trace's own noise floor
         for (const ln of t.lines) {
-          if (!(DEFECT.includes(ln.kind) || ln.label === "1x shaft" || ln.label === "firing 1x")) continue;
-          if (/ 2x$/.test(ln.label)) continue;
+          if (!(DEFECT.includes(ln.kind) || ln.kind === "shaft" || ln.kind === "firing")) continue;
+          if (ln.harmonic > 1) continue;
           const k = `${ln.component}: ${ln.label}`;
           (labels[k] = labels[k] || { comp: ln.component, x: [], y: [] });
           labels[k].x.push(ln.hz); labels[k].y.push(base);

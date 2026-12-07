@@ -326,7 +326,7 @@ def interpret(res: Result, cfg: dict) -> list[str]:
                    "envelope-spectrum matches above.")
 
     shaft_hits = sorted({tag(ln) for pk in res.psd_peaks for ln in pk["matches"][:1]
-                         if ln["kind"] == "shaft" and not ln["label"].startswith("1x")})
+                         if ln["kind"] == "shaft" and ln["harmonic"] > 1})
     if shaft_hits:
         out.append("Shaft harmonics (2x/3x) present: " + "; ".join(shaft_hits) +
                    ". Strong 2x/3x can mean misalignment or looseness; 1x imbalance.")

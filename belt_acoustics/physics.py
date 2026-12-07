@@ -59,12 +59,18 @@ def bearing_defects_approx(fr: float, n: int) -> dict:
     return {"BPFO": APPROX_BPFO * n * fr, "BPFI": APPROX_BPFI * n * fr}
 
 
-def _line(component, kind, label, hz, band, approx=False, placeholder=False):
+def harmonic_label(base: str, h: int) -> str:
+    """'shaft speed' -> 'shaft speed' (h=1), 'shaft speed ×2 (harmonic)' (h=2)."""
+    return base if h == 1 else f"{base} ×{h} (harmonic)"
+
+
+def _line(component, kind, label, hz, band, approx=False, placeholder=False, harmonic=1):
     lo_pct, hi_pct = band
     return {
         "component": component,
         "kind": kind,
         "label": label,
+        "harmonic": harmonic,
         "hz": hz,
         "lo": hz * (1.0 + lo_pct / 100.0),
         "hi": hz * (1.0 + hi_pct / 100.0),
@@ -76,7 +82,8 @@ def _line(component, kind, label, hz, band, approx=False, placeholder=False):
 def predict(cfg: dict, rpm: float) -> list[dict]:
     """Every predicted line for one RPM, in a fixed order (needed for JS parity).
 
-    Each line: component, kind, label, hz, lo, hi (band edges), approx, placeholder.
+    Each line: component, kind, label, harmonic (1 = fundamental), hz, lo, hi (band edges),
+    approx, placeholder.
     """
     lines: list[dict] = []
     pulleys = cfg["pulleys"]
@@ -89,20 +96,22 @@ def predict(cfg: dict, rpm: float) -> list[dict]:
 
     eng = cfg["engine"]
     fire = firing_hz(rpm, eng["cylinders"], eng.get("strokes", 4))
+    per_rev = eng["cylinders"] / (eng.get("strokes", 4) / 2.0)
     for h in FIRING_HARMONICS:
-        lines.append(_line("engine", "firing", f"firing {h}x", fire * h, none))
+        lines.append(_line("engine", "firing", harmonic_label(f"firing ({per_rev:g} per rev)", h),
+                           fire * h, none, harmonic=h))
 
     fc = crank_hz(rpm)
     for h in SHAFT_HARMONICS:
-        lines.append(_line(driver_name, "shaft", f"{h}x shaft", fc * h, none,
-                           placeholder=False))
+        lines.append(_line(driver_name, "shaft", harmonic_label("shaft speed", h), fc * h, none,
+                           placeholder=False, harmonic=h))
 
     belt = cfg["belt"]
     fb = belt_pass_hz(rpm, d_crank, belt["length_mm"])
     belt_ph = drv_ph or bool(belt.get("placeholder"))
     for h in BELT_HARMONICS:
-        lines.append(_line("belt", "belt_pass", f"belt pass {h}x", fb * h, none,
-                           placeholder=belt_ph))
+        lines.append(_line("belt", "belt_pass", harmonic_label("belt pass", h), fb * h, none,
+                           placeholder=belt_ph, harmonic=h))
 
     for name, p in pulleys.items():
         if name == driver_name:
@@ -114,8 +123,8 @@ def predict(cfg: dict, rpm: float) -> list[dict]:
             fr_bearing_band = slip
             ph = drv_ph or bool(p.get("placeholder"))
             for h in SHAFT_HARMONICS:
-                lines.append(_line(name, "shaft", f"{h}x shaft", fr * h, slip,
-                                   placeholder=ph))
+                lines.append(_line(name, "shaft", harmonic_label("shaft speed", h), fr * h, slip,
+                                   placeholder=ph, harmonic=h))
         for b in p.get("bearings", []) or []:
             bname = b.get("name", "bearing")
             n = b.get("n")
@@ -131,7 +140,7 @@ def predict(cfg: dict, rpm: float) -> list[dict]:
             for key, f in defs.items():
                 harmonics = DEFECT_HARMONICS if key in ("BPFO", "BPFI", "BSF") else (1,)
                 for h in harmonics:
-                    lab = f"{bname} {key}" + (f" {h}x" if h > 1 else "")
+                    lab = harmonic_label(f"{bname} {key}", h)
                     lines.append(_line(name, key, lab, f * h, fr_bearing_band,
-                                       approx=approx, placeholder=ph))
+                                       approx=approx, placeholder=ph, harmonic=h))
     return lines
