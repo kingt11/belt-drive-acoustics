@@ -1,7 +1,6 @@
 # --- secrets / personal (never commit) ---
 .env
 .private-patterns
-config/vehicle.yaml
 config/*.local.yaml
 config/*.local.json
 web/vehicle.json

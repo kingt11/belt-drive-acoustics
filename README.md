@@ -29,25 +29,29 @@ Then it marks which peaks in your recording line up with which part.
 ```sh
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e '.[test]'
-cp config/vehicle.example.yaml config/vehicle.yaml   # your real numbers go here (gitignored)
 cp .env.example .env                                 # VEHICLE_LABEL etc. (gitignored)
-vim config/vehicle.yaml
+ln -sf ../../scripts/check_private.sh .git/hooks/pre-commit
+vim config/vehicle.yaml                              # measurements (committed)
 ```
 
 ### Keeping personal info out of git
 
-`config/vehicle.yaml`, `.env`, recordings, generated plots and reports are all gitignored.
-The vehicle name is read from `VEHICLE_LABEL` in `.env` and only shows up in local
-report titles. There's also a leak guard: put one regex per line (your name, VIN, email…)
-in `.private-patterns` (gitignored), then install the hook:
+`config/vehicle.yaml` is committed, but it holds **measurements only**: pulley sizes,
+belt length, bearings. No vehicle name, owner, VIN or location goes in it, or anywhere else
+in the repo. The personal bits live outside git:
 
-```sh
-ln -sf ../../scripts/check_private.sh .git/hooks/pre-commit
-scripts/check_private.sh --all      # scan every tracked file + commit log
-```
+| Setting | On your computer | In cloud sessions |
+|---|---|---|
+| `VEHICLE_LABEL`, `VEHICLE_ENGINE` (report titles) | `.env` (gitignored) | environment variables in the cloud environment settings |
+| Leak-guard terms | `.private-patterns` (gitignored, one regex per line) | `PRIVATE_PATTERNS` env var (one regex, terms joined with `\|`) |
+
+The leak guard (`scripts/check_private.sh`) runs as a pre-commit hook. It fails the commit
+if any staged file contains one of your private terms; `--all` scans every tracked
+file plus the commit log. Recordings, generated plots and reports stay gitignored.
 
 ## Filling in the config
 
+Edit `config/vehicle.yaml` (start from `config/vehicle.example.yaml` for a new vehicle).
 Measure each pulley's diameter **at the belt contact surface** (where the ribs ride), with
 calipers or a tape. Get the belt length from the part number on the belt or receipt. Leave
 `placeholder: true` on any value you haven't measured yet: every predicted line that
@@ -90,7 +94,7 @@ It writes `<name>_analysis.png` and `<name>_report.md` next to the WAV.
 ships with the generic example config only. To use your own:
 
 ```sh
-python -m belt_acoustics.export_web          # -> web/vehicle.json (gitignored)
+python -m belt_acoustics.export_web          # -> web/vehicle.json (gitignored: it holds VEHICLE_LABEL)
 ```
 
 Copy that file to the phone, then tap **Load config JSON**. It's kept in the browser's

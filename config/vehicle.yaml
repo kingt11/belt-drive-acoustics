@@ -1,0 +1,48 @@
+# Vehicle config: measurements only. The vehicle name comes from VEHICLE_LABEL (env).
+# Routing (from the service manual diagram): crank -> alternator -> [A/C - not fitted] ->
+# idler -> power steering -> water pump (back side of belt) -> crank.
+# Without A/C the belt is shorter; confirm whether a second idler sits where the A/C
+# compressor would be, and how tension is set (adjustable bracket vs idler).
+# EVERY number below is a best guess until measured: calipers at the rib contact surface.
+
+engine:
+  cylinders: 6
+  strokes: 4
+
+belt:
+  length_mm: 2000          # TODO: part number on belt / receipt
+  placeholder: true
+
+pulleys:
+  crank:
+    dia_mm: 165            # TODO measure damper groove
+    driver: true
+    placeholder: true
+  alternator:
+    dia_mm: 61             # TODO
+    placeholder: true
+    bearings:
+      - {name: drive_end, n: 8}      # TODO: alternator part number -> bearing designation
+  idler:
+    dia_mm: 76             # TODO
+    placeholder: true
+    bearings:
+      - {name: pulley, n: 8}         # TODO: idler part number (often a 6203-size; check)
+  ps_pump:
+    dia_mm: 135            # TODO
+    placeholder: true
+    bearings:
+      - {name: front, n: 8}          # TODO: pump part number -> bearing
+  water_pump:
+    dia_mm: 150            # TODO (driven by the smooth back side of the belt)
+    placeholder: true
+    bearings:
+      - {name: shaft, n: 8}          # double-row shaft bearing; fallback numbers only
+
+slip_band_pct: [-3.0, 0.0]
+
+analysis:
+  envelope_band_hz: [2000, 8000]
+  match_tolerance_pct: 2.0
+  squeal_min_hz: 1000
+  rpm_search_pct: 20

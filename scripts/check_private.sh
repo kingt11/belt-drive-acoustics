@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Leak guard: fail if any tracked/staged file (or commit metadata) matches a pattern
-# in the gitignored .private-patterns file (one extended regex per line, # comments ok).
+# Leak guard: fail if any tracked/staged file (or commit metadata) matches a private pattern.
+# Patterns come from either or both of:
+#   .private-patterns        gitignored file, one extended regex per line (# comments ok)
+#   PRIVATE_PATTERNS env var one extended regex; use | between terms (e.g. 'name|VIN|email')
 #
 #   scripts/check_private.sh            # scan staged files (pre-commit hook mode)
 #   scripts/check_private.sh --all      # scan all tracked files + commit log
@@ -12,16 +14,15 @@ root="$(git rev-parse --show-toplevel)"
 cd "$root"
 pfile="$root/.private-patterns"
 
-if [[ ! -s "$pfile" ]]; then
-    echo "check_private: no .private-patterns file; nothing to check (create one!)" >&2
-    exit 0
-fi
-
 # Build a pattern list without comments/blank lines.
 patterns="$(mktemp)"
 trap 'rm -f "$patterns"' EXIT
-grep -vE '^\s*(#|$)' "$pfile" > "$patterns" || true
-[[ -s "$patterns" ]] || exit 0
+[[ -s "$pfile" ]] && { grep -vE '^\s*(#|$)' "$pfile" >> "$patterns" || true; }
+[[ -n "${PRIVATE_PATTERNS:-}" ]] && printf '%s\n' "$PRIVATE_PATTERNS" >> "$patterns"
+if [[ ! -s "$patterns" ]]; then
+    echo "check_private: no patterns (.private-patterns or PRIVATE_PATTERNS); nothing checked" >&2
+    exit 0
+fi
 
 status=0
 if [[ "${1:-}" == "--all" ]]; then

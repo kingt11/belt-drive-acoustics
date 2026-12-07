@@ -1,9 +1,10 @@
 """Run the leak guard over every tracked file and the commit log.
 
-Needs the local, gitignored .private-patterns file; skipped where it doesn't exist
-(e.g. a fresh clone), since the patterns themselves are private.
+Needs private patterns (gitignored .private-patterns file or PRIVATE_PATTERNS env var);
+skipped where neither exists (e.g. CI), since the patterns themselves are private.
 """
 
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -13,7 +14,8 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 
 
-@pytest.mark.skipif(not (ROOT / ".private-patterns").exists(), reason="no local .private-patterns")
+@pytest.mark.skipif(not (ROOT / ".private-patterns").exists() and not os.environ.get("PRIVATE_PATTERNS"),
+                    reason="no private patterns available")
 @pytest.mark.skipif(shutil.which("git") is None, reason="git not installed")
 def test_no_private_text_tracked():
     r = subprocess.run(["bash", str(ROOT / "scripts" / "check_private.sh"), "--all"],
@@ -22,7 +24,7 @@ def test_no_private_text_tracked():
 
 
 def test_private_files_are_ignored():
-    for rel in (".env", ".private-patterns", "config/vehicle.yaml", "web/vehicle.json",
+    for rel in (".env", ".private-patterns", "web/vehicle.json",
                 "recordings/x.wav"):
         r = subprocess.run(["git", "check-ignore", "-q", rel], cwd=ROOT)
         assert r.returncode == 0, f"{rel} is not gitignored"
