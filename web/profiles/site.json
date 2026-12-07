@@ -1,0 +1,80 @@
+{
+ "engine": {
+  "cylinders": 6,
+  "strokes": 4
+ },
+ "belt": {
+  "length_mm": 2000,
+  "placeholder": true
+ },
+ "pulleys": {
+  "crank": {
+   "dia_mm": 165,
+   "driver": true,
+   "placeholder": true,
+   "bearings": []
+  },
+  "alternator": {
+   "dia_mm": 61,
+   "placeholder": true,
+   "bearings": [
+    {
+     "name": "drive_end",
+     "n": 8,
+     "verified": false,
+     "contact_deg": 0.0
+    }
+   ]
+  },
+  "idler": {
+   "dia_mm": 76,
+   "placeholder": true,
+   "bearings": [
+    {
+     "name": "pulley",
+     "n": 8,
+     "verified": false,
+     "contact_deg": 0.0
+    }
+   ]
+  },
+  "ps_pump": {
+   "dia_mm": 135,
+   "placeholder": true,
+   "bearings": [
+    {
+     "name": "front",
+     "n": 8,
+     "verified": false,
+     "contact_deg": 0.0
+    }
+   ]
+  },
+  "water_pump": {
+   "dia_mm": 150,
+   "placeholder": true,
+   "bearings": [
+    {
+     "name": "shaft",
+     "n": 8,
+     "verified": false,
+     "contact_deg": 0.0
+    }
+   ]
+  }
+ },
+ "slip_band_pct": [
+  -3.0,
+  0.0
+ ],
+ "analysis": {
+  "envelope_band_hz": [
+   2000,
+   8000
+  ],
+  "match_tolerance_pct": 2.0,
+  "squeal_min_hz": 1000,
+  "rpm_search_pct": 20
+ },
+ "label": "Default profile"
+}

@@ -3,7 +3,7 @@
 Pure functions only. ``web/physics.js`` is a line-for-line port of this file, and
 ``tests/golden.json`` checks that the two give identical results. If you change a
 formula here, change it there too and regenerate the golden file
-(``python -m belt_acoustics.export_web --golden``).
+(``python -m belt_acoustics.export_web --web-assets``).
 
 All functions take a *resolved* config (see ``config.resolve``): plain dicts,
 bearing geometry already looked up, so the same JSON drives Python and JS.

@@ -24,6 +24,7 @@ Then it marks which peaks in your recording line up with which part.
 | `belt_acoustics/analyze.py` | WAV → spectrogram, PSD, envelope spectrum, peak matching, findings, baseline comparison |
 | `web/` | Phone page: prediction table, WAV analysis, live-mic spectrogram + 15 s recorder |
 | `config/vehicle.example.yaml` | Generic example config (copy it to make yours) |
+| `config/profiles/site.yaml` | The sample vehicle the hosted phone page loads by default |
 | `config/bearings.yaml` | Bearing geometry catalog |
 
 ## Setup
@@ -31,18 +32,33 @@ Then it marks which peaks in your recording line up with which part.
 ```sh
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e '.[test]'
-cp .env.example .env                                 # VEHICLE_LABEL etc. (gitignored)
-ln -sf ../../scripts/check_private.sh .git/hooks/pre-commit
-vim config/vehicle.yaml                              # measurements (committed)
+cp config/vehicle.example.yaml config/vehicle.yaml   # your vehicle (gitignored)
+cp .env.example .env                                 # optional: VEHICLE_LABEL for report titles
+ln -sf ../../scripts/check_private.sh .git/hooks/pre-commit   # optional leak guard
+vim config/vehicle.yaml
 ```
+
+Already entered your vehicle on the phone page? Use its **Download JSON** file instead:
+`python -m belt_acoustics.calc --config my-vehicle.json` (JSON works anywhere YAML does).
+
+### Which vehicle config is used
+
+The command-line tools take the first of:
+1. `--config FILE`
+2. `VEHICLE_CONFIG` (environment or `.env`)
+3. `config/vehicle.yaml`: yours, gitignored
+4. `config/vehicle.example.yaml`: generic numbers, with a warning
+
+`config/profiles/site.yaml` is only the phone page's default sample. A fresh clone never
+uses it unless you point `VEHICLE_CONFIG` at it.
 
 ### Keeping personal info out of git
 
 This repository is **public**, so this matters.
 
-`config/vehicle.yaml` is committed, but it holds **measurements only**: pulley sizes,
-belt length, bearings. No vehicle name, owner, VIN or location goes in it, or anywhere else
-in the repo. The personal bits live outside git:
+Your own `config/vehicle.yaml` is gitignored. The committed site profile holds
+**measurements only**: no vehicle name, owner, VIN or location, there or anywhere else in
+the repo. Personal settings live outside git:
 
 | Setting | On your computer | In cloud sessions |
 |---|---|---|
@@ -55,7 +71,7 @@ file plus the commit log. Recordings, generated plots and reports stay gitignore
 
 ## Filling in the config
 
-Edit `config/vehicle.yaml` (start from `config/vehicle.example.yaml` for a new vehicle).
+Either fill in **Enter my vehicle** on the phone page, or edit `config/vehicle.yaml`.
 Measure each pulley's diameter **at the belt contact surface** (where the ribs ride), with
 calipers or a tape. Get the belt length from the part number on the belt or receipt. Leave
 `placeholder: true` on any value you haven't measured yet: every predicted line that
@@ -95,15 +111,14 @@ It writes `<name>_analysis.png` and `<name>_report.md` next to the WAV.
 
 `web/` is a static page with no build step, live at
 https://kingt11.github.io/belt-drive-acoustics/. It's published with GitHub Pages
-(`.github/workflows/pages.yml`), and the mic needs HTTPS, which Pages provides. The page
-ships with the generic example config only. To use your own:
+(`.github/workflows/pages.yml`), and the mic needs HTTPS, which Pages provides.
 
-```sh
-python -m belt_acoustics.export_web          # -> web/vehicle.json (gitignored: it holds VEHICLE_LABEL)
-```
+**Vehicle profiles** (picker at the top of the page):
+- **Default profile:** the site's sample vehicle (`config/profiles/site.yaml`).
+- **Generic example:** made-up numbers for trying the tool.
+- **My vehicle:** tap **Enter my vehicle** and fill in the form. It takes inches or mm, one row per pulley, and a bearing picked from a list or entered as ball count/geometry. It checks your entries, then saves them in your browser only, never uploaded. **Download JSON** / **Load JSON** move it between devices or into the Python tools.
 
-Copy that file to the phone, then tap **Load config JSON**. It's kept in the browser's
-local storage, never uploaded. To try the page locally: `cd web && python3 -m http.server`.
+To try the page locally: `cd web && python3 -m http.server`.
 
 - **Analyze recording:** pick a WAV to get findings, PSD and envelope plots with the predicted bands, and a peak table.
 - **Live mic:** a scrolling spectrogram with ticks for the selected component's predicted lines. **Record 15 s** saves a WAV named for the component and RPM, and analyzes it right away.
@@ -153,7 +168,9 @@ node tests/test_parity.cjs    # web/physics.js vs tests/golden.json
 ```
 
 If you change a formula in `physics.py`, port it to `web/physics.js` and regenerate the
-golden vectors: `python -m belt_acoustics.export_web --golden`.
+page assets and golden vectors: `python -m belt_acoustics.export_web --web-assets`. Run that
+too after editing `config/profiles/site.yaml`, `config/vehicle.example.yaml` or
+`config/bearings.yaml`; a test fails if the committed page files are stale.
 
 ## Ideas for later
 

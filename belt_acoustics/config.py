@@ -3,7 +3,7 @@
 Lookup order for the vehicle config:
   1. explicit path (``--config``)
   2. ``VEHICLE_CONFIG`` env var (``.env`` is loaded if python-dotenv is installed)
-  3. ``config/vehicle.yaml`` (your measurements; committed, no personal info)
+  3. ``config/vehicle.yaml`` (your own config, gitignored)
   4. ``config/vehicle.example.yaml`` (generic numbers, with a warning)
 """
 

@@ -27,3 +27,21 @@ for (const c of golden.cases) {
 }
 if (fails) { console.error(`parity FAILED (${fails})`); process.exit(1); }
 console.log(`parity OK: ${golden.cases.length} rpm cases`);
+
+// Config resolution parity: physics.resolve(raw, catalog) must equal Python's config.resolve.
+const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "web", "bearings.json"), "utf8"));
+const canon = (v) => Array.isArray(v) ? v.map(canon)
+  : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v;
+let rfails = 0;
+for (const rc of golden.resolve_cases || []) {
+  const got = JSON.stringify(canon(phys.resolve(rc.raw, catalog)));
+  const exp = JSON.stringify(canon(rc.resolved));
+  if (got !== exp) { console.error(`resolve ${rc.name} differs:\n got ${got}\n exp ${exp}`); rfails++; }
+}
+for (const bad of [{}, { engine: { cylinders: 6 }, belt: { length_mm: 1 }, pulleys: { a: { dia_mm: 1 } } }]) {
+  let threw = false;
+  try { phys.resolve(bad, catalog); } catch (e) { threw = true; }
+  if (!threw) { console.error("resolve accepted an invalid config"); rfails++; }
+}
+if (rfails) { console.error(`resolve parity FAILED (${rfails})`); process.exit(1); }
+console.log(`resolve parity OK: ${(golden.resolve_cases || []).length} profiles`);

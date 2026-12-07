@@ -1,4 +1,5 @@
-# Vehicle config: measurements only. The vehicle name comes from VEHICLE_LABEL (env).
+# Site profile: the measurements the hosted phone page loads by default.
+# Measurements only; no personal info. For your own vehicle use config/vehicle.yaml (gitignored).
 # Routing (from the service manual diagram): crank -> alternator -> [A/C - not fitted] ->
 # idler -> power steering -> water pump (back side of belt) -> crank.
 # Without A/C the belt is shorter; confirm whether a second idler sits where the A/C

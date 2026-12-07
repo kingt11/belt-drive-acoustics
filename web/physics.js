@@ -97,7 +97,53 @@
     return lines;
   }
 
-  const api = { crankHz, pulleyHz, beltPassHz, firingHz, bearingDefects, bearingDefectsApprox, predict };
+  // Port of config.resolve in belt_acoustics/config.py: validate a raw vehicle config and
+  // fill in bearing geometry from the catalog. Throws Error with a readable message.
+  function resolve(raw, catalog) {
+    const cfg = JSON.parse(JSON.stringify(raw || {}));
+    for (const key of ["engine", "belt", "pulleys"]) {
+      if (!(key in cfg) || cfg[key] == null) throw new Error(`config is missing '${key}'`);
+    }
+    if (!cfg.engine.cylinders) throw new Error("engine.cylinders is required");
+    if (!cfg.belt.length_mm) throw new Error("belt.length_mm is required");
+    const drivers = Object.keys(cfg.pulleys).filter((n) => cfg.pulleys[n].driver);
+    if (drivers.length !== 1) throw new Error(`exactly one pulley needs driver: true (found ${drivers.length})`);
+    const setdefault = (o, k, v) => { if (!(k in o)) o[k] = v; };
+
+    for (const [name, p] of Object.entries(cfg.pulleys)) {
+      if (!p.dia_mm || p.dia_mm <= 0) throw new Error(`pulleys.${name}.dia_mm must be a positive number`);
+      const resolved = [];
+      for (const b0 of p.bearings || []) {
+        const b = Object.assign({}, b0);
+        if (b.designation != null) {
+          const des = String(b.designation);
+          b.designation = des;
+          if (!(des in catalog)) throw new Error(`pulleys.${name}: bearing '${des}' is not in the bearing catalog`);
+          const cat = catalog[des];
+          for (const k of ["n", "ball_dia_mm", "contact_deg"]) setdefault(b, k, cat[k] === undefined ? null : cat[k]);
+          setdefault(b, "pitch_dia_mm", cat.pitch_dia_mm || (cat.bore_mm + cat.od_mm) / 2.0);
+          setdefault(b, "verified", !!cat.verified);
+          setdefault(b, "source", cat.source || "");
+        } else {
+          setdefault(b, "verified", false);
+        }
+        setdefault(b, "contact_deg", 0.0);
+        if (b.contact_deg == null) b.contact_deg = 0.0;
+        resolved.push(b);
+      }
+      p.bearings = resolved;
+    }
+    setdefault(cfg, "slip_band_pct", [-3.0, 0.0]);
+    setdefault(cfg, "analysis", {});
+    const a = cfg.analysis;
+    setdefault(a, "envelope_band_hz", [2000, 8000]);
+    setdefault(a, "match_tolerance_pct", 2.0);
+    setdefault(a, "squeal_min_hz", 1000);
+    setdefault(a, "rpm_search_pct", 20);
+    return cfg;
+  }
+
+  const api = { crankHz, pulleyHz, beltPassHz, firingHz, bearingDefects, bearingDefectsApprox, predict, resolve };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.BeltPhysics = api;
 })(typeof self !== "undefined" ? self : this);

@@ -6,19 +6,20 @@ from pathlib import Path
 import pytest
 
 from belt_acoustics import config as config_mod
-from belt_acoustics.export_web import GOLDEN_RPMS
+from belt_acoustics.export_web import GOLDEN_RPMS, web_assets
 from belt_acoustics.physics import predict
 
 HERE = Path(__file__).resolve().parent
 
 
-def test_golden_is_current():
-    """golden.json must match what physics.py produces now (regenerate with --golden)."""
+def test_web_assets_are_current():
+    """Committed page assets and golden.json must match the YAML and physics.py now.
+    Fix: python -m belt_acoustics.export_web --web-assets"""
+    for rel, obj in web_assets().items():
+        on_disk = json.loads((HERE.parent / rel).read_text())
+        assert on_disk == json.loads(json.dumps(obj)), f"{rel} is stale: run export_web --web-assets"
     golden = json.loads((HERE / "golden.json").read_text())
-    cfg = config_mod.load(config_mod.EXAMPLE)
     assert [c["rpm"] for c in golden["cases"]] == GOLDEN_RPMS
-    for case in golden["cases"]:
-        assert json.loads(json.dumps(predict(cfg, case["rpm"]))) == case["lines"]
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
@@ -38,7 +39,7 @@ def test_js_analysis_on_synthetic(tmp_path):
     write(tmp_path / "alternator_1500rpm_bad.wav", make(cfg, true_rpm, defect_hz=bpfo * 0.99, seed=2))
     write(tmp_path / "pspump_1500rpm_squeal.wav", make(cfg, 1500, squeal_hz=2700, seed=3))
     write(tmp_path / "alternator_1500rpm_ok.wav", make(cfg, 1500, seed=4))
-    r = subprocess.run(["node", str(HERE / "analyze_js_cli.cjs"), str(HERE.parent / "web" / "example-config.json"),
+    r = subprocess.run(["node", str(HERE / "analyze_js_cli.cjs"), str(HERE.parent / "web" / "profiles" / "example.json"),
                         *sorted(str(p) for p in tmp_path.glob("*.wav"))],
                        capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stderr

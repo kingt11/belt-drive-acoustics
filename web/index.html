@@ -43,6 +43,11 @@
   .tabs { display:flex; gap:6px; margin-bottom:8px; }
   .tabs button { flex:1; }
   .hidden { display:none; }
+  input[type=text] { font-size:16px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; width:160px; }
+  .prow { border:1px solid var(--line); border-radius:8px; padding:8px; margin-top:6px; }
+  .prow input[type=number] { width:80px; }
+  .prow .bfields input[type=number] { width:70px; }
+  .xbtn { padding:4px 10px; background:#fff; color:var(--bad); border-color:var(--bad); }
 </style>
 </head>
 <body>
@@ -52,14 +57,61 @@
 </header>
 <main>
   <section>
-    <h2>Vehicle config</h2>
+    <h2>Vehicle</h2>
     <div class="row">
-      <label class="btn secondary" for="cfgFile">Load config JSON</label>
-      <input type="file" id="cfgFile" accept=".json,application/json">
-      <button class="secondary" id="cfgReset">Use example</button>
+      <label for="profileSel">Profile</label>
+      <select id="profileSel">
+        <option value="site">Default profile</option>
+        <option value="example">Generic example</option>
+        <option value="custom" disabled>My vehicle (not set up yet)</option>
+      </select>
+      <button class="secondary" id="editBtn">Enter my vehicle</button>
     </div>
-    <p class="muted">Make the JSON on your computer with <code>python -m belt_acoustics.export_web</code>.
-      It stays in this browser (local storage) and is never uploaded.</p>
+    <p class="muted" id="profileNote"></p>
+
+    <div id="editor" class="hidden">
+      <p class="muted">Measure each pulley at the belt contact surface (where the ribs ride).
+        Tick <b>not measured</b> for guesses: lines that depend on them get a <b>*</b>.
+        Your numbers stay in this browser; nothing is uploaded.</p>
+      <div class="row">
+        <label for="edName">Name</label><input type="text" id="edName" placeholder="My vehicle">
+        <label for="edUnits">Units</label>
+        <select id="edUnits"><option value="in">inches</option><option value="mm">mm</option></select>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <label for="edCyl">Cylinders</label>
+        <select id="edCyl"><option>3</option><option>4</option><option>5</option><option selected>6</option><option>8</option><option>10</option><option>12</option></select>
+        <label for="edBelt">Belt length</label><input type="number" id="edBelt" step="any" min="0">
+        <span class="muted unitLbl"></span>
+        <label><input type="checkbox" id="edBeltPh"> not measured</label>
+      </div>
+      <h2 style="margin-top:10px">Pulleys</h2>
+      <p class="muted">One row per pulley the belt touches. Exactly one <b>drives</b> the belt (the crank).
+        Bearing: pick a size if you know it (often stamped on the bearing seal), or just the ball count.
+        Bearing sizes are always mm.</p>
+      <div id="edPulleys"></div>
+      <div class="row" style="margin-top:6px">
+        <button class="secondary" id="edAdd">+ Add pulley</button>
+        <button class="secondary" id="edFromCur">Start from current profile</button>
+      </div>
+      <details style="margin-top:8px"><summary class="muted">Advanced</summary>
+        <div class="row" style="margin-top:6px">
+          <label for="edStrokes">Strokes</label><input type="number" id="edStrokes" value="4" min="2" step="2">
+          <label for="edSlipLo">Slip band %</label><input type="number" id="edSlipLo" value="-3" step="0.5">
+          <label for="edSlipHi">to</label><input type="number" id="edSlipHi" value="0" step="0.5">
+        </div>
+      </details>
+      <p class="bad" id="edError"></p>
+      <div class="row">
+        <button id="edSave">Save &amp; use</button>
+        <button class="secondary" id="edDownload">Download JSON</button>
+        <label class="btn secondary" for="edLoad">Load JSON</label>
+        <input type="file" id="edLoad" accept=".json,application/json">
+        <button class="secondary" id="edCancel">Close</button>
+      </div>
+      <p class="muted">The downloaded JSON also works with the Python tools:
+        <code>python -m belt_acoustics.calc --config my-vehicle.json</code>.</p>
+    </div>
   </section>
 
   <section>

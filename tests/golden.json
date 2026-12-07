@@ -89,7 +89,7 @@
    "squeal_min_hz": 1000,
    "rpm_search_pct": 20
   },
-  "label": "Example vehicle"
+  "label": "Generic example"
  },
  "cases": [
   {
@@ -2941,6 +2941,324 @@
      "placeholder": true
     }
    ]
+  }
+ ],
+ "resolve_cases": [
+  {
+   "name": "site",
+   "raw": {
+    "engine": {
+     "cylinders": 6,
+     "strokes": 4
+    },
+    "belt": {
+     "length_mm": 2000,
+     "placeholder": true
+    },
+    "pulleys": {
+     "crank": {
+      "dia_mm": 165,
+      "driver": true,
+      "placeholder": true
+     },
+     "alternator": {
+      "dia_mm": 61,
+      "placeholder": true,
+      "bearings": [
+       {
+        "name": "drive_end",
+        "n": 8
+       }
+      ]
+     },
+     "idler": {
+      "dia_mm": 76,
+      "placeholder": true,
+      "bearings": [
+       {
+        "name": "pulley",
+        "n": 8
+       }
+      ]
+     },
+     "ps_pump": {
+      "dia_mm": 135,
+      "placeholder": true,
+      "bearings": [
+       {
+        "name": "front",
+        "n": 8
+       }
+      ]
+     },
+     "water_pump": {
+      "dia_mm": 150,
+      "placeholder": true,
+      "bearings": [
+       {
+        "name": "shaft",
+        "n": 8
+       }
+      ]
+     }
+    },
+    "slip_band_pct": [
+     -3.0,
+     0.0
+    ],
+    "analysis": {
+     "envelope_band_hz": [
+      2000,
+      8000
+     ],
+     "match_tolerance_pct": 2.0,
+     "squeal_min_hz": 1000,
+     "rpm_search_pct": 20
+    }
+   },
+   "resolved": {
+    "engine": {
+     "cylinders": 6,
+     "strokes": 4
+    },
+    "belt": {
+     "length_mm": 2000,
+     "placeholder": true
+    },
+    "pulleys": {
+     "crank": {
+      "dia_mm": 165,
+      "driver": true,
+      "placeholder": true,
+      "bearings": []
+     },
+     "alternator": {
+      "dia_mm": 61,
+      "placeholder": true,
+      "bearings": [
+       {
+        "name": "drive_end",
+        "n": 8,
+        "verified": false,
+        "contact_deg": 0.0
+       }
+      ]
+     },
+     "idler": {
+      "dia_mm": 76,
+      "placeholder": true,
+      "bearings": [
+       {
+        "name": "pulley",
+        "n": 8,
+        "verified": false,
+        "contact_deg": 0.0
+       }
+      ]
+     },
+     "ps_pump": {
+      "dia_mm": 135,
+      "placeholder": true,
+      "bearings": [
+       {
+        "name": "front",
+        "n": 8,
+        "verified": false,
+        "contact_deg": 0.0
+       }
+      ]
+     },
+     "water_pump": {
+      "dia_mm": 150,
+      "placeholder": true,
+      "bearings": [
+       {
+        "name": "shaft",
+        "n": 8,
+        "verified": false,
+        "contact_deg": 0.0
+       }
+      ]
+     }
+    },
+    "slip_band_pct": [
+     -3.0,
+     0.0
+    ],
+    "analysis": {
+     "envelope_band_hz": [
+      2000,
+      8000
+     ],
+     "match_tolerance_pct": 2.0,
+     "squeal_min_hz": 1000,
+     "rpm_search_pct": 20
+    }
+   }
+  },
+  {
+   "name": "example",
+   "raw": {
+    "engine": {
+     "cylinders": 6,
+     "strokes": 4
+    },
+    "belt": {
+     "length_mm": 2050,
+     "placeholder": true
+    },
+    "pulleys": {
+     "crank": {
+      "dia_mm": 165,
+      "driver": true,
+      "placeholder": true
+     },
+     "water_pump": {
+      "dia_mm": 150,
+      "placeholder": true,
+      "bearings": [
+       {
+        "name": "shaft",
+        "n": 8
+       }
+      ]
+     },
+     "alternator": {
+      "dia_mm": 62,
+      "placeholder": true,
+      "bearings": [
+       {
+        "name": "drive_end",
+        "designation": "6203"
+       }
+      ]
+     },
+     "ps_pump": {
+      "dia_mm": 135,
+      "placeholder": true,
+      "bearings": [
+       {
+        "name": "front",
+        "designation": "6203"
+       }
+      ]
+     },
+     "idler": {
+      "dia_mm": 76,
+      "placeholder": true,
+      "bearings": [
+       {
+        "name": "pulley",
+        "designation": "6203"
+       }
+      ]
+     }
+    },
+    "slip_band_pct": [
+     -3.0,
+     0.0
+    ],
+    "analysis": {
+     "envelope_band_hz": [
+      2000,
+      8000
+     ],
+     "match_tolerance_pct": 2.0,
+     "squeal_min_hz": 1000,
+     "rpm_search_pct": 20
+    }
+   },
+   "resolved": {
+    "engine": {
+     "cylinders": 6,
+     "strokes": 4
+    },
+    "belt": {
+     "length_mm": 2050,
+     "placeholder": true
+    },
+    "pulleys": {
+     "crank": {
+      "dia_mm": 165,
+      "driver": true,
+      "placeholder": true,
+      "bearings": []
+     },
+     "water_pump": {
+      "dia_mm": 150,
+      "placeholder": true,
+      "bearings": [
+       {
+        "name": "shaft",
+        "n": 8,
+        "verified": false,
+        "contact_deg": 0.0
+       }
+      ]
+     },
+     "alternator": {
+      "dia_mm": 62,
+      "placeholder": true,
+      "bearings": [
+       {
+        "name": "drive_end",
+        "designation": "6203",
+        "n": 8,
+        "ball_dia_mm": 6.747,
+        "contact_deg": 0,
+        "pitch_dia_mm": 28.5,
+        "verified": true,
+        "source": "NSK catalog page 6203 (z=8, Dw=6.747 mm); pitch dia estimated"
+       }
+      ]
+     },
+     "ps_pump": {
+      "dia_mm": 135,
+      "placeholder": true,
+      "bearings": [
+       {
+        "name": "front",
+        "designation": "6203",
+        "n": 8,
+        "ball_dia_mm": 6.747,
+        "contact_deg": 0,
+        "pitch_dia_mm": 28.5,
+        "verified": true,
+        "source": "NSK catalog page 6203 (z=8, Dw=6.747 mm); pitch dia estimated"
+       }
+      ]
+     },
+     "idler": {
+      "dia_mm": 76,
+      "placeholder": true,
+      "bearings": [
+       {
+        "name": "pulley",
+        "designation": "6203",
+        "n": 8,
+        "ball_dia_mm": 6.747,
+        "contact_deg": 0,
+        "pitch_dia_mm": 28.5,
+        "verified": true,
+        "source": "NSK catalog page 6203 (z=8, Dw=6.747 mm); pitch dia estimated"
+       }
+      ]
+     }
+    },
+    "slip_band_pct": [
+     -3.0,
+     0.0
+    ],
+    "analysis": {
+     "envelope_band_hz": [
+      2000,
+      8000
+     ],
+     "match_tolerance_pct": 2.0,
+     "squeal_min_hz": 1000,
+     "rpm_search_pct": 20
+    }
+   }
   }
  ]
 }

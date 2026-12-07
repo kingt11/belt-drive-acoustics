@@ -3,30 +3,66 @@
   "use strict";
   const P = window.BeltPhysics, A = window.BeltAnalyze;
   const $ = (id) => document.getElementById(id);
-  const STORE = "beltAcoustics.config";
+  const KEY_PROFILE = "beltAcoustics.profile";   // "site" | "example" | "custom"
+  const KEY_CUSTOM = "beltAcoustics.custom";     // raw config the user entered
+  const KEY_OLD = "beltAcoustics.config";        // pre-profile versions: migrate to custom
   const PALETTE = ["#1f77b4", "#d62728", "#2ca02c", "#9467bd", "#ff7f0e", "#8c564b", "#e377c2", "#17becf", "#7f7f7f", "#bcbd22"];
+  const MM_PER_IN = 25.4;
 
-  let cfg = null, lastAudio = null, colors = {};
+  let cfg = null, lastAudio = null, colors = {}, catalog = {}, profiles = {};
 
   // ------------------------------------------------------------------ config
-  async function loadConfig() {
-    const saved = localStorage.getItem(STORE);
-    if (saved) {
-      try { setConfig(JSON.parse(saved), false); return; } catch (e) { localStorage.removeItem(STORE); }
+  const getJSON = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(url + ": " + r.status); return r.json(); };
+
+  async function init() {
+    [catalog, profiles.site, profiles.example] = await Promise.all(
+      [getJSON("bearings.json"), getJSON("profiles/site.json"), getJSON("profiles/example.json")]);
+    const old = localStorage.getItem(KEY_OLD);
+    if (old && !localStorage.getItem(KEY_CUSTOM)) {
+      localStorage.setItem(KEY_CUSTOM, old);
+      localStorage.setItem(KEY_PROFILE, "custom");
     }
-    const r = await fetch("example-config.json");
-    setConfig(await r.json(), false);
+    localStorage.removeItem(KEY_OLD);
+    refreshCustomOption();
+    let which = localStorage.getItem(KEY_PROFILE) || "site";
+    if (which === "custom" && !customConfig()) which = "site";
+    useProfile(which);
   }
 
-  function setConfig(c, persist) {
-    if (!c.pulleys || !c.engine || !c.belt) throw new Error("not a vehicle config");
+  function customConfig() {
+    const raw = localStorage.getItem(KEY_CUSTOM);
+    if (!raw) return null;
+    try { const r = JSON.parse(raw); return Object.assign(P.resolve(r, catalog), { label: r.label || "My vehicle" }); }
+    catch (e) { return null; }
+  }
+
+  function refreshCustomOption() {
+    const opt = $("profileSel").querySelector('option[value="custom"]');
+    const c = customConfig();
+    opt.disabled = !c;
+    opt.textContent = c ? `My vehicle: ${c.label}` : "My vehicle (not set up yet)";
+    $("editBtn").textContent = c ? "Edit my vehicle" : "Enter my vehicle";
+  }
+
+  function useProfile(which) {
+    const c = which === "custom" ? customConfig() : profiles[which];
+    if (!c) return;
+    localStorage.setItem(KEY_PROFILE, which);
+    $("profileSel").value = which;
+    $("profileNote").textContent = {
+      site: "The site's default sample vehicle. Use “Enter my vehicle” for your own numbers.",
+      example: "Generic made-up numbers, for trying the tool.",
+      custom: "Your numbers, stored only in this browser.",
+    }[which];
+    setConfig(c);
+  }
+
+  function setConfig(c) {
     cfg = c;
-    c.analysis = Object.assign({ envelope_band_hz: [2000, 8000], match_tolerance_pct: 2, squeal_min_hz: 1000, rpm_search_pct: 20 }, c.analysis || {});
-    if (persist) localStorage.setItem(STORE, JSON.stringify(c));
     const comps = ["engine", "belt", ...Object.keys(c.pulleys)];
     colors = {};
     comps.forEach((k, i) => { colors[k] = PALETTE[i % PALETTE.length]; });
-    $("cfgLabel").textContent = `Config: ${c.label || "unnamed"}${persist || localStorage.getItem(STORE) ? "" : " (generic example)"}`;
+    $("cfgLabel").textContent = `Vehicle: ${c.label || "unnamed"}`;
     const sel = $("comp"), cur = sel.value;
     sel.innerHTML = `<option value="">All components</option>` +
       Object.keys(c.pulleys).map((k) => `<option value="${k}">${k}</option>`).join("");
@@ -35,14 +71,193 @@
     if (lastAudio) runAnalysis();
   }
 
-  $("cfgFile").addEventListener("change", async (e) => {
+  $("profileSel").addEventListener("change", (e) => useProfile(e.target.value));
+
+  // ------------------------------------------------------------------ editor
+  const units = () => $("edUnits").value;
+  const toDisp = (mm) => (mm == null || mm === "" ? "" : +(units() === "in" ? mm / MM_PER_IN : mm).toFixed(units() === "in" ? 3 : 1));
+  const toMm = (v) => (v === "" || isNaN(v) ? null : units() === "in" ? v * MM_PER_IN : v);
+  const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+
+  function bearingKind(b) {
+    if (!b) return "none";
+    if (b.designation != null) return "catalog";
+    if (b.ball_dia_mm && b.pitch_dia_mm) return "full";
+    return b.n ? "count" : "none";
+  }
+
+  function pulleyRow(name, p) {
+    const b = (p.bearings || [])[0];
+    const kind = bearingKind(b);
+    const opts = Object.keys(catalog).map((d) => `<option ${b && String(b.designation) === d ? "selected" : ""}>${d}</option>`).join("");
+    const div = document.createElement("div");
+    div.className = "prow";
+    div._extra = (p.bearings || []).slice(1);      // extra bearings: kept, not editable here
+    div._bname = (b && b.name) || "bearing";
+    div.innerHTML = `
+      <div class="row">
+        <input type="text" class="pName" value="${esc(name)}" placeholder="name, e.g. alternator" aria-label="pulley name">
+        <input type="number" class="pDia" step="any" min="0" value="${toDisp(p.dia_mm)}" aria-label="diameter">
+        <span class="muted unitLbl"></span>
+        <button class="xbtn pDel" title="remove">✕</button>
+      </div>
+      <div class="row" style="margin-top:4px">
+        <label><input type="radio" name="edDriver" class="pDrv" ${p.driver ? "checked" : ""}> drives belt</label>
+        <label><input type="checkbox" class="pPh" ${p.placeholder ? "checked" : ""}> not measured</label>
+        <label>Bearing
+          <select class="pBk">
+            <option value="none" ${kind === "none" ? "selected" : ""}>none / unknown</option>
+            <option value="catalog" ${kind === "catalog" ? "selected" : ""}>size from list</option>
+            <option value="count" ${kind === "count" ? "selected" : ""}>ball count only</option>
+            <option value="full" ${kind === "full" ? "selected" : ""}>full geometry</option>
+          </select></label>
+      </div>
+      <div class="row bfields" style="margin-top:4px">
+        <select class="pDes" aria-label="bearing size">${opts}</select>
+        <label class="fN">balls <input type="number" class="pN" min="1" step="1" value="${b && b.n ? b.n : ""}"></label>
+        <label class="fG">ball Ø mm <input type="number" class="pD" step="any" value="${kind === "full" ? b.ball_dia_mm : ""}"></label>
+        <label class="fG">pitch Ø mm <input type="number" class="pP" step="any" value="${kind === "full" ? b.pitch_dia_mm : ""}"></label>
+      </div>`;
+    const sync = () => {
+      const k = div.querySelector(".pBk").value;
+      div.querySelector(".pDes").classList.toggle("hidden", k !== "catalog");
+      div.querySelector(".fN").classList.toggle("hidden", !(k === "count" || k === "full"));
+      div.querySelectorAll(".fG").forEach((e) => e.classList.toggle("hidden", k !== "full"));
+    };
+    div.querySelector(".pBk").addEventListener("change", sync);
+    div.querySelector(".pDel").addEventListener("click", () => div.remove());
+    sync();
+    return div;
+  }
+
+  function fillEditor(raw) {
+    $("edName").value = raw.label && !["Default profile", "Generic example"].includes(raw.label) ? raw.label : "";
+    $("edCyl").value = String(raw.engine.cylinders || 6);
+    $("edStrokes").value = raw.engine.strokes || 4;
+    $("edBelt").value = toDisp(raw.belt.length_mm);
+    $("edBeltPh").checked = !!raw.belt.placeholder;
+    const slip = raw.slip_band_pct || [-3, 0];
+    $("edSlipLo").value = slip[0]; $("edSlipHi").value = slip[1];
+    const box = $("edPulleys");
+    box.innerHTML = "";
+    for (const [name, p] of Object.entries(raw.pulleys)) box.appendChild(pulleyRow(name, p));
+    updateUnitLabels();
+    $("edError").textContent = "";
+  }
+
+  function updateUnitLabels() {
+    document.querySelectorAll(".unitLbl").forEach((e) => { e.textContent = units(); });
+  }
+
+  // Convert displayed lengths when the unit selector changes.
+  let lastUnits = "in";
+  $("edUnits").addEventListener("change", () => {
+    const f = lastUnits === "in" && units() === "mm" ? MM_PER_IN : lastUnits === "mm" && units() === "in" ? 1 / MM_PER_IN : 1;
+    for (const el of [$("edBelt"), ...document.querySelectorAll(".pDia")]) {
+      if (el.value !== "") el.value = +(parseFloat(el.value) * f).toFixed(units() === "in" ? 3 : 1);
+    }
+    lastUnits = units();
+    updateUnitLabels();
+  });
+
+  function readEditor() {
+    const raw = {
+      label: $("edName").value.trim() || "My vehicle",
+      engine: { cylinders: parseInt($("edCyl").value, 10), strokes: parseInt($("edStrokes").value, 10) || 4 },
+      belt: { length_mm: toMm(parseFloat($("edBelt").value)), placeholder: $("edBeltPh").checked },
+      pulleys: {},
+      slip_band_pct: [parseFloat($("edSlipLo").value) || 0, parseFloat($("edSlipHi").value) || 0],
+    };
+    const rows = [...document.querySelectorAll("#edPulleys .prow")];
+    if (!rows.length) throw new Error("add at least one pulley");
+    for (const row of rows) {
+      const name = row.querySelector(".pName").value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+      if (!name) throw new Error("every pulley needs a name");
+      if (raw.pulleys[name]) throw new Error(`two pulleys are named “${name}”`);
+      const dia = toMm(parseFloat(row.querySelector(".pDia").value));
+      if (!dia || dia <= 0) throw new Error(`enter a diameter for “${name}”`);
+      const p = { dia_mm: +dia.toFixed(2) };
+      if (row.querySelector(".pDrv").checked) p.driver = true;
+      if (row.querySelector(".pPh").checked) p.placeholder = true;
+      const k = row.querySelector(".pBk").value, bn = row._bname;
+      let b = null;
+      if (k === "catalog") b = { name: bn, designation: row.querySelector(".pDes").value };
+      else if (k === "count" || k === "full") {
+        const n = parseInt(row.querySelector(".pN").value, 10);
+        if (!n) throw new Error(`enter the ball count for “${name}”`);
+        b = { name: bn, n };
+        if (k === "full") {
+          const d = parseFloat(row.querySelector(".pD").value), P2 = parseFloat(row.querySelector(".pP").value);
+          if (!(d > 0) || !(P2 > d)) throw new Error(`“${name}”: ball Ø and a larger pitch Ø are needed`);
+          b.ball_dia_mm = d; b.pitch_dia_mm = P2;
+        }
+      }
+      const bearings = [...(b ? [b] : []), ...row._extra];
+      if (bearings.length) p.bearings = bearings;
+      raw.pulleys[name] = p;
+    }
+    const nDrv = Object.values(raw.pulleys).filter((q) => q.driver).length;
+    if (nDrv !== 1) throw new Error("Tick “drives belt” on exactly one pulley (the crank).");
+    if (!raw.belt.length_mm) throw new Error("Enter the belt length (it's printed on the belt or its box).");
+    if (raw.belt.length_mm) raw.belt.length_mm = +raw.belt.length_mm.toFixed(1);
+    if (!raw.belt.placeholder) delete raw.belt.placeholder;
+    P.resolve(raw, catalog);   // throws a readable error if invalid
+    return raw;
+  }
+
+  function openEditor(raw) {
+    $("edUnits").value = "in"; lastUnits = "in";
+    fillEditor(raw);
+    $("editor").classList.remove("hidden");
+    $("editor").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  $("editBtn").addEventListener("click", () => {
+    const saved = localStorage.getItem(KEY_CUSTOM);
+    openEditor(saved ? JSON.parse(saved) : profiles.example);
+  });
+  $("edFromCur").addEventListener("click", () => fillEditor(cfg));
+  $("edAdd").addEventListener("click", () => {
+    $("edPulleys").appendChild(pulleyRow("", { dia_mm: null }));
+    updateUnitLabels();
+  });
+  $("edCancel").addEventListener("click", () => $("editor").classList.add("hidden"));
+
+  $("edSave").addEventListener("click", () => {
+    try {
+      const raw = readEditor();
+      localStorage.setItem(KEY_CUSTOM, JSON.stringify(raw));
+      refreshCustomOption();
+      useProfile("custom");
+      $("edError").textContent = "";
+      $("editor").classList.add("hidden");
+    } catch (err) { $("edError").textContent = err.message; }
+  });
+
+  $("edDownload").addEventListener("click", () => {
+    try {
+      const raw = readEditor();
+      const blob = new Blob([JSON.stringify(raw, null, 1) + "\n"], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = (raw.label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "my-vehicle") + ".json";
+      a.click();
+      $("edError").textContent = "";
+    } catch (err) { $("edError").textContent = err.message; }
+  });
+
+  $("edLoad").addEventListener("change", async (e) => {
     const f = e.target.files[0];
     if (!f) return;
-    try { setConfig(JSON.parse(await f.text()), true); }
-    catch (err) { alert("Could not load config: " + err.message); }
+    try {
+      const raw = JSON.parse(await f.text());
+      P.resolve(raw, catalog);
+      $("edUnits").value = "mm"; lastUnits = "mm";
+      fillEditor(raw);
+      $("edError").textContent = "Loaded: check the values, then Save & use.";
+    } catch (err) { $("edError").textContent = "Could not load: " + err.message; }
     e.target.value = "";
   });
-  $("cfgReset").addEventListener("click", async () => { localStorage.removeItem(STORE); await loadConfig(); });
 
   // --------------------------------------------------------------- RPM, table
   const rpm = () => Math.max(100, parseFloat($("rpm").value) || 700);
@@ -272,5 +487,5 @@
     runAnalysis();
   }
 
-  loadConfig().catch((e) => { $("cfgLabel").textContent = "config error: " + e.message; });
+  init().catch((e) => { $("cfgLabel").textContent = "config error: " + e.message; });
 })();
