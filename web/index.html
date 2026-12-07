@@ -43,6 +43,10 @@
   .tabs { display:flex; gap:6px; margin-bottom:8px; }
   .tabs button { flex:1; }
   .hidden { display:none; }
+  .plot { width:100%; height:320px; margin-top:8px; }
+  .plot.tall { height:520px; }
+  .caveat { background:#fff8e6; border:1px solid #e8c66a; border-radius:8px; padding:8px 10px; font-size:13px; margin:8px 0; }
+  .caveat ul { margin:4px 0 0 18px; padding:0; }
   input[type=text] { font-size:16px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; width:160px; }
   .prow { border:1px solid var(--line); border-radius:8px; padding:8px; margin-top:6px; }
   .prow input[type=number] { width:80px; }
@@ -172,9 +176,84 @@
       <div class="scroll"><table id="peakTable"></table></div>
     </div>
   </section>
+  <section id="adv">
+    <h2>Advanced analysis <span class="muted">(beta, runs Python in your browser)</span></h2>
+    <p class="muted">Interactive, zoomable plots, baseline comparison, an RPM waterfall and history,
+      using the same Python analysis as the command-line tools. The first start downloads about
+      30 MB, which your browser caches. Recordings are processed on this device and never uploaded.</p>
+    <div class="row">
+      <button id="advStart">Start Python engine</button>
+      <span class="muted" id="advStatus"></span>
+    </div>
+    <div id="advBody" class="hidden">
+      <div class="row" style="margin-top:8px">
+        <label class="btn" for="advFiles">Add recordings</label>
+        <input type="file" id="advFiles" accept=".wav,audio/*" multiple>
+        <button class="secondary" id="advAddLast">Add last analyzed clip</button>
+      </div>
+      <p class="muted">Clips named <code>component_rpm_date.wav</code> fill in by themselves; otherwise the RPM
+        and component above are used.</p>
+      <div class="scroll"><table id="advClips"></table></div>
+      <div class="tabs" style="margin-top:10px">
+        <button data-pane="spec">Spectrum</button>
+        <button data-pane="base" class="secondary">Baseline</button>
+        <button data-pane="wf" class="secondary">Waterfall</button>
+        <button data-pane="hist" class="secondary">History</button>
+      </div>
+
+      <div class="advPane" id="pane-spec">
+        <div class="row"><label for="specClip">Clip</label><select id="specClip"></select>
+          <label><input type="checkbox" id="specLog"> log frequency</label></div>
+        <ul class="findings" id="specFindings"></ul>
+        <div id="plotSpec" class="plot"></div>
+        <div id="plotEnv" class="plot"></div>
+        <p class="muted">Pinch or drag to zoom, double-tap to reset. Tap a peak to see what it matches.
+          Shaded bands are predicted frequencies (with slip); faint bands are approximate.</p>
+      </div>
+
+      <div class="advPane hidden" id="pane-base">
+        <div class="row">
+          <label for="baseOld">Baseline</label><select id="baseOld"></select>
+          <label for="baseNew">Current</label><select id="baseNew"></select>
+          <button id="baseRun">Compare</button>
+        </div>
+        <div class="caveat" id="baseCaveat"></div>
+        <p id="baseHeadline" style="font-weight:600"></p>
+        <ul class="findings warn" id="baseNotes"></ul>
+        <div id="plotBaseOverlay" class="plot"></div>
+        <div id="plotBaseDiff" class="plot"></div>
+        <div class="scroll"><table id="baseTable"></table></div>
+      </div>
+
+      <div class="advPane hidden" id="pane-wf">
+        <p class="muted">Clips of one part at different RPMs, stacked (lowest RPM at the bottom). Lines from a
+          rotating part slant to the right as RPM rises; fixed lines (resonances, electrical hum) stay put.</p>
+        <div class="row"><button id="wfRun">Build waterfall from ticked clips</button></div>
+        <ul class="findings warn" id="wfNotes"></ul>
+        <div id="plotWf" class="plot tall"></div>
+        <div class="scroll"><table id="wfTable"></table></div>
+      </div>
+
+      <div class="advPane hidden" id="pane-hist">
+        <p class="muted">Every clip analyzed here adds a small summary to a history kept <b>in this browser only</b>.
+          Envelope level at each bearing defect frequency, per date. A line that climbs over weeks is worth a
+          closer look; one bad day usually isn't.</p>
+        <div class="row"><label for="histComp">Component</label><select id="histComp"></select>
+          <button class="secondary" id="histExport">Export history</button>
+          <label class="btn secondary" for="histImport">Import</label>
+          <input type="file" id="histImport" accept=".json,application/json">
+          <button class="secondary" id="histClear">Clear</button></div>
+        <div id="plotHist" class="plot"></div>
+        <div class="scroll"><table id="histTable"></table></div>
+      </div>
+    </div>
+  </section>
 </main>
+<footer class="muted" style="text-align:center;padding:8px 0 20px" id="version"></footer>
 <script src="physics.js"></script>
 <script src="analyze.js"></script>
 <script src="app.js"></script>
+<script src="pybridge.js"></script>
+<script src="advanced.js"></script>
 </body>
 </html>

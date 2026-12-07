@@ -33,3 +33,4 @@ dist/
 
 # --- node (parity test only) ---
 node_modules/
+_site/

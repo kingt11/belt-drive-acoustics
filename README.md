@@ -22,7 +22,8 @@ Then it marks which peaks in your recording line up with which part.
 |---|---|
 | `belt_acoustics/calc.py` | RPM → table of predicted frequencies (Markdown or CSV) |
 | `belt_acoustics/analyze.py` | WAV → spectrogram, PSD, envelope spectrum, peak matching, findings, baseline comparison |
-| `web/` | Phone page: prediction table, WAV analysis, live-mic spectrogram + 15 s recorder |
+| `web/` | Phone page: prediction table, WAV analysis, live-mic spectrogram + 15 s recorder, Advanced mode |
+| `belt_acoustics/webapi.py` | JSON API the page's Advanced mode runs in the browser |
 | `config/vehicle.example.yaml` | Generic example config (copy it to make yours) |
 | `config/profiles/site.yaml` | The sample vehicle the hosted phone page loads by default |
 | `config/bearings.yaml` | Bearing geometry catalog |
@@ -118,7 +119,34 @@ https://kingt11.github.io/belt-drive-acoustics/. It's published with GitHub Page
 - **Generic example:** made-up numbers for trying the tool.
 - **My vehicle:** tap **Enter my vehicle** and fill in the form. It takes inches or mm, one row per pulley, and a bearing picked from a list or entered as ball count/geometry. It checks your entries, then saves them in your browser only, never uploaded. **Download JSON** / **Load JSON** move it between devices or into the Python tools.
 
-To try the page locally: `cd web && python3 -m http.server`.
+### Advanced analysis (beta)
+
+Tap **Start Python engine** to run the real `belt_acoustics` Python code *in the browser*
+with [Pyodide](https://pyodide.org) (CPython compiled to WebAssembly). It needs no server
+and nothing is uploaded. The first start downloads about 30 MB, which the browser caches.
+It adds interactive (pinch-to-zoom) Plotly views:
+
+- **Spectrum:** PSD and envelope spectrum with predicted bands. Tap a peak to see what it matches.
+- **Baseline:** an older clip against a newer one of the same part. They're lined up by RPM (order axis) and level-matched, with what grew called out.
+- **Waterfall:** one part at several RPMs, stacked. Lines from a rotating part slant as RPM rises; fixed lines (resonances, electrical hum) stay put. A table labels each peak.
+- **History:** envelope level at each bearing defect frequency, per date, kept in that browser only (export/import as JSON).
+
+> **The baseline is a guide, not a measurement standard.** Two clips differ for reasons
+> unrelated to wear: probe position and pressure, RPM and load, temperature, phone
+> placement in the tube, background noise. Overall level differences are removed before
+> comparing, and changes under 6 dB are treated as normal variation. Before trusting a
+> change, re-record both the same way and check it repeats.
+
+To try the page locally: `scripts/build_site.sh && cd _site && python3 -m http.server`.
+To develop Advanced mode without downloading Pyodide, use `scripts/build_site.sh && python
+scripts/dev_server.py`, then open the printed `?pybridge=local` URL. Calls then go to
+CPython on that local server, running the same `webapi.py`.
+
+### Updates and other users
+
+- A visitor's vehicle, history and recordings live in their own browser. Site updates don't touch them, and saved data from older versions is converted automatically.
+- Every push runs the Python tests, the JS parity tests, and a browser test that loads real Pyodide and exercises Advanced mode. The site publishes only from `main`, and only if all of those pass (`.github/workflows/ci.yml`).
+- The page footer shows the version (commit) and build time.
 
 - **Analyze recording:** pick a WAV to get findings, PSD and envelope plots with the predicted bands, and a peak table.
 - **Live mic:** a scrolling spectrogram with ticks for the selected component's predicted lines. **Record 15 s** saves a WAV named for the component and RPM, and analyzes it right away.

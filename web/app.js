@@ -69,6 +69,7 @@
     if (cur && c.pulleys[cur]) sel.value = cur;
     renderTable();
     if (lastAudio) runAnalysis();
+    if (window.BeltApp) window.BeltApp.onConfigChange.forEach((fn) => fn(c));
   }
 
   $("profileSel").addEventListener("change", (e) => useProfile(e.target.value));
@@ -486,6 +487,17 @@
     $("micRec").textContent = "Record 15 s"; $("micRec").disabled = false;
     runAnalysis();
   }
+
+  // Shared state for advanced.js
+  window.BeltApp = {
+    getConfig: () => cfg, getRpm: rpm, getComponent: () => $("comp").value,
+    getLastAudio: () => lastAudio, getColors: () => colors, isVisible: visible,
+    onConfigChange: [],
+  };
+
+  fetch("version.json").then((r) => (r.ok ? r.json() : null)).then((v) => {
+    $("version").textContent = v ? `version ${v.commit} · built ${v.built}` : "development build";
+  }).catch(() => { $("version").textContent = "development build"; });
 
   init().catch((e) => { $("cfgLabel").textContent = "config error: " + e.message; });
 })();

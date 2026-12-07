@@ -1,0 +1,82 @@
+name: CI and publish
+
+# Every push runs the tests. The phone page is published only from main, and only
+# after every test passes, so a broken change never reaches the live site.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -e '.[test]'
+      - run: pytest -q
+
+  browser:
+    # The real thing: loads Pyodide from the CDN and runs Advanced mode in Chromium.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -e .
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: scripts/build_site.sh
+      - run: python tests/browser/make_clips.py /tmp/clips
+      - name: Browser check (real Pyodide)
+        run: |
+          (cd _site && python -m http.server 8000 >/dev/null 2>&1 &)
+          sleep 2
+          mkdir -p /tmp/shots
+          SHOTS_DIR=/tmp/shots node tests/browser/advanced_check.cjs http://127.0.0.1:8000/index.html /tmp/clips
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-screenshots
+          path: /tmp/shots
+          if-no-files-found: ignore
+
+  build:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [test, browser]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/build_site.sh
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

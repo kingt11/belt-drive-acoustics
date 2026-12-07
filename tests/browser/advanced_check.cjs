@@ -1,0 +1,90 @@
+// End-to-end browser check of the phone page, including Advanced mode.
+//
+//   node tests/browser/advanced_check.cjs <site-url> <wav-dir> [--local-plotly path]
+//
+// <site-url>: page URL. Add ?pybridge=local when served by scripts/dev_server.py (CPython),
+//   leave it off to run the real in-browser Pyodide engine (needs internet; used in CI).
+// <wav-dir>: folder with the demo clips made by tests/browser/make_clips.py.
+const { chromium } = require("playwright");
+const path = require("path");
+const fs = require("fs");
+
+(async () => {
+  const [url, wavDir] = process.argv.slice(2);
+  const li = process.argv.indexOf("--local-plotly");
+  const localPlotly = li > 0 ? process.argv[li + 1] : null;
+  const shots = process.env.SHOTS_DIR;
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 412, height: 915 } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  if (localPlotly) {
+    await page.route(/plotly.*\.js$/, (r) => r.fulfill({ path: localPlotly, contentType: "text/javascript" }));
+  }
+  const fail = (msg) => { console.error("FAIL:", msg); process.exitCode = 1; };
+  const step = (msg) => console.log("ok  ", msg);
+
+  await page.goto(url);
+  await page.waitForFunction(() => /Vehicle:/.test(document.querySelector("#cfgLabel").textContent));
+  await page.selectOption("#profileSel", "example");
+  step("page loaded, example profile selected");
+
+  await page.click("#advStart");
+  await page.waitForSelector("#advBody:not(.hidden)", { timeout: 240000 })
+    .catch(async () => fail("engine did not start: " + (await page.textContent("#advStatus"))));
+  if (process.exitCode) { console.error(errors); await browser.close(); return; }
+  step("Python engine: " + (await page.textContent("#advStatus")));
+
+  const files = fs.readdirSync(wavDir).filter((f) => f.endsWith(".wav")).sort().map((f) => path.join(wavDir, f));
+  await page.setInputFiles("#advFiles", files);
+  await page.waitForFunction((n) => document.querySelectorAll("#advClips [data-del]").length === n, files.length, { timeout: 240000 });
+  step(`${files.length} clips analyzed`);
+
+  // Spectrum
+  await page.selectOption("#specClip", { label: "alternator_1550rpm_2026-12-07.wav" });
+  await page.waitForSelector("#plotSpec .main-svg");
+  const fnd = await page.$$eval("#specFindings li", (l) => l.map((x) => x.textContent));
+  if (!fnd.some((t) => t.includes("BEARING SUSPECT"))) fail("spectrum findings missing bearing suspect: " + fnd);
+  else step("spectrum + findings");
+  if (shots) await page.screenshot({ path: path.join(shots, "adv-spectrum.png"), fullPage: false });
+
+  // Baseline
+  await page.click('#adv .tabs button[data-pane="base"]');
+  await page.selectOption("#baseOld", { label: "alternator_1500rpm_2026-11-01.wav" });
+  await page.selectOption("#baseNew", { label: "alternator_1550rpm_2026-12-07.wav" });
+  await page.click("#baseRun");
+  await page.waitForFunction(() => /grew|Nothing grew|failed/.test(document.querySelector("#baseHeadline").textContent));
+  const head = await page.textContent("#baseHeadline");
+  const cav = await page.textContent("#baseCaveat");
+  const rows = await page.$$eval("#baseTable tr", (r) => r.map((x) => x.textContent));
+  if (!/peak\(s\) grew/.test(head)) fail("baseline headline: " + head);
+  else if (!rows.some((t) => t.includes("drive_end BPFO"))) fail("baseline table lacks BPFO: " + rows);
+  else if (!cav.includes("not a measurement standard")) fail("caveat missing");
+  else step("baseline: " + head);
+  if (shots) await page.screenshot({ path: path.join(shots, "adv-baseline.png"), fullPage: true });
+
+  // Waterfall: untick the baseline clip (healthy) so only defect clips at 3 RPMs remain
+  await page.click('#adv .tabs button[data-pane="wf"]');
+  await page.selectOption("#comp", "alternator");
+  await page.click("#wfRun");
+  await page.waitForSelector("#plotWf .main-svg", { timeout: 60000 });
+  const wf = await page.$$eval("#wfTable tr", (r) => r.map((x) => x.textContent));
+  if (!wf.some((t) => /moves with RPM/.test(t) && /BPFO/.test(t))) fail("waterfall did not find BPFO moving with RPM: " + wf);
+  else step("waterfall: BPFO moves with RPM");
+  if (shots) await page.screenshot({ path: path.join(shots, "adv-waterfall.png"), fullPage: false });
+
+  // History
+  await page.click('#adv .tabs button[data-pane="hist"]');
+  await page.selectOption("#histComp", "alternator");
+  await page.waitForSelector("#plotHist .main-svg");
+  const hrows = await page.$$eval("#histTable tr", (r) => r.length - 1);
+  if (hrows < 2) fail("history rows: " + hrows); else step(`history: ${hrows} entries`);
+  if (shots) await page.screenshot({ path: path.join(shots, "adv-history.png"), fullPage: false });
+
+  const ver = await page.textContent("#version");
+  step("footer: " + ver);
+  if (errors.length) fail("console errors: " + errors.join(" | "));
+  await browser.close();
+  console.log(process.exitCode ? "BROWSER CHECK FAILED" : "BROWSER CHECK PASSED");
+})();
