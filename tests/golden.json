@@ -1,0 +1,2946 @@
+{
+ "config": {
+  "engine": {
+   "cylinders": 6,
+   "strokes": 4
+  },
+  "belt": {
+   "length_mm": 2050,
+   "placeholder": true
+  },
+  "pulleys": {
+   "crank": {
+    "dia_mm": 165,
+    "driver": true,
+    "placeholder": true,
+    "bearings": []
+   },
+   "water_pump": {
+    "dia_mm": 150,
+    "placeholder": true,
+    "bearings": [
+     {
+      "name": "shaft",
+      "n": 8,
+      "verified": false,
+      "contact_deg": 0.0
+     }
+    ]
+   },
+   "alternator": {
+    "dia_mm": 62,
+    "placeholder": true,
+    "bearings": [
+     {
+      "name": "drive_end",
+      "designation": "6203",
+      "n": 8,
+      "ball_dia_mm": 6.747,
+      "contact_deg": 0,
+      "pitch_dia_mm": 28.5,
+      "verified": true,
+      "source": "NSK catalog page 6203 (z=8, Dw=6.747 mm); pitch dia estimated"
+     }
+    ]
+   },
+   "ps_pump": {
+    "dia_mm": 135,
+    "placeholder": true,
+    "bearings": [
+     {
+      "name": "front",
+      "designation": "6203",
+      "n": 8,
+      "ball_dia_mm": 6.747,
+      "contact_deg": 0,
+      "pitch_dia_mm": 28.5,
+      "verified": true,
+      "source": "NSK catalog page 6203 (z=8, Dw=6.747 mm); pitch dia estimated"
+     }
+    ]
+   },
+   "idler": {
+    "dia_mm": 76,
+    "placeholder": true,
+    "bearings": [
+     {
+      "name": "pulley",
+      "designation": "6203",
+      "n": 8,
+      "ball_dia_mm": 6.747,
+      "contact_deg": 0,
+      "pitch_dia_mm": 28.5,
+      "verified": true,
+      "source": "NSK catalog page 6203 (z=8, Dw=6.747 mm); pitch dia estimated"
+     }
+    ]
+   }
+  },
+  "slip_band_pct": [
+   -3.0,
+   0.0
+  ],
+  "analysis": {
+   "envelope_band_hz": [
+    2000,
+    8000
+   ],
+   "match_tolerance_pct": 2.0,
+   "squeal_min_hz": 1000,
+   "rpm_search_pct": 20
+  },
+  "label": "Example vehicle"
+ },
+ "cases": [
+  {
+   "rpm": 650,
+   "lines": [
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 1x",
+     "hz": 32.5,
+     "lo": 32.5,
+     "hi": 32.5,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 2x",
+     "hz": 65.0,
+     "lo": 65.0,
+     "hi": 65.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 3x",
+     "hz": 97.5,
+     "lo": 97.5,
+     "hi": 97.5,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 4x",
+     "hz": 130.0,
+     "lo": 130.0,
+     "hi": 130.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "crank",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 10.833333333333334,
+     "lo": 10.833333333333334,
+     "hi": 10.833333333333334,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "crank",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 21.666666666666668,
+     "lo": 21.666666666666668,
+     "hi": 21.666666666666668,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "crank",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 32.5,
+     "lo": 32.5,
+     "hi": 32.5,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "belt",
+     "kind": "belt_pass",
+     "label": "belt pass 1x",
+     "hz": 2.739315545508173,
+     "lo": 2.739315545508173,
+     "hi": 2.739315545508173,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "belt",
+     "kind": "belt_pass",
+     "label": "belt pass 2x",
+     "hz": 5.478631091016346,
+     "lo": 5.478631091016346,
+     "hi": 5.478631091016346,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "belt",
+     "kind": "belt_pass",
+     "label": "belt pass 3x",
+     "hz": 8.217946636524518,
+     "lo": 8.217946636524518,
+     "hi": 8.217946636524518,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 11.916666666666666,
+     "lo": 11.559166666666666,
+     "hi": 11.916666666666666,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 23.833333333333332,
+     "lo": 23.118333333333332,
+     "hi": 23.833333333333332,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 35.75,
+     "lo": 34.6775,
+     "hi": 35.75,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFO",
+     "label": "shaft BPFO",
+     "hz": 38.13333333333333,
+     "lo": 36.989333333333335,
+     "hi": 38.13333333333333,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFO",
+     "label": "shaft BPFO 2x",
+     "hz": 76.26666666666667,
+     "lo": 73.97866666666667,
+     "hi": 76.26666666666667,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFI",
+     "label": "shaft BPFI",
+     "hz": 57.199999999999996,
+     "lo": 55.483999999999995,
+     "hi": 57.199999999999996,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFI",
+     "label": "shaft BPFI 2x",
+     "hz": 114.39999999999999,
+     "lo": 110.96799999999999,
+     "hi": 114.39999999999999,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 28.830645161290324,
+     "lo": 27.965725806451612,
+     "hi": 28.830645161290324,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 57.66129032258065,
+     "lo": 55.931451612903224,
+     "hi": 57.66129032258065,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 86.49193548387098,
+     "lo": 83.89717741935485,
+     "hi": 86.49193548387098,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFO",
+     "label": "drive_end BPFO",
+     "hz": 88.02147707979627,
+     "lo": 85.38083276740238,
+     "hi": 88.02147707979627,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFO",
+     "label": "drive_end BPFO 2x",
+     "hz": 176.04295415959254,
+     "lo": 170.76166553480476,
+     "hi": 176.04295415959254,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFI",
+     "label": "drive_end BPFI",
+     "hz": 142.6236842105263,
+     "lo": 138.34497368421052,
+     "hi": 142.6236842105263,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFI",
+     "label": "drive_end BPFI 2x",
+     "hz": 285.2473684210526,
+     "lo": 276.68994736842103,
+     "hi": 285.2473684210526,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BSF",
+     "label": "drive_end BSF",
+     "hz": 57.4791203985397,
+     "lo": 55.7547467865835,
+     "hi": 57.4791203985397,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BSF",
+     "label": "drive_end BSF 2x",
+     "hz": 114.9582407970794,
+     "lo": 111.509493573167,
+     "hi": 114.9582407970794,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "FTF",
+     "label": "drive_end FTF",
+     "hz": 11.002684634974534,
+     "lo": 10.672604095925298,
+     "hi": 11.002684634974534,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 13.24074074074074,
+     "lo": 12.843518518518518,
+     "hi": 13.24074074074074,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 26.48148148148148,
+     "lo": 25.687037037037037,
+     "hi": 26.48148148148148,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 39.72222222222222,
+     "lo": 38.53055555555555,
+     "hi": 39.72222222222222,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFO",
+     "label": "front BPFO",
+     "hz": 40.4246783625731,
+     "lo": 39.211938011695906,
+     "hi": 40.4246783625731,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFO",
+     "label": "front BPFO 2x",
+     "hz": 80.8493567251462,
+     "lo": 78.42387602339181,
+     "hi": 80.8493567251462,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFI",
+     "label": "front BPFI",
+     "hz": 65.50124756335282,
+     "lo": 63.53621013645223,
+     "hi": 65.50124756335282,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFI",
+     "label": "front BPFI 2x",
+     "hz": 131.00249512670564,
+     "lo": 127.07242027290447,
+     "hi": 131.00249512670564,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BSF",
+     "label": "front BSF",
+     "hz": 26.397818257107122,
+     "lo": 25.605883709393908,
+     "hi": 26.397818257107122,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BSF",
+     "label": "front BSF 2x",
+     "hz": 52.795636514214245,
+     "lo": 51.211767418787815,
+     "hi": 52.795636514214245,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "FTF",
+     "label": "front FTF",
+     "hz": 5.053084795321637,
+     "lo": 4.901492251461988,
+     "hi": 5.053084795321637,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 23.519736842105264,
+     "lo": 22.814144736842106,
+     "hi": 23.519736842105264,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 47.03947368421053,
+     "lo": 45.62828947368421,
+     "hi": 47.03947368421053,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 70.5592105263158,
+     "lo": 68.44243421052632,
+     "hi": 70.5592105263158,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFO",
+     "label": "pulley BPFO",
+     "hz": 71.8069944598338,
+     "lo": 69.65278462603878,
+     "hi": 71.8069944598338,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFO",
+     "label": "pulley BPFO 2x",
+     "hz": 143.6139889196676,
+     "lo": 139.30556925207756,
+     "hi": 143.6139889196676,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFI",
+     "label": "pulley BPFI",
+     "hz": 116.35090027700831,
+     "lo": 112.86037326869805,
+     "hi": 116.35090027700831,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFI",
+     "label": "pulley BPFI 2x",
+     "hz": 232.70180055401661,
+     "lo": 225.7207465373961,
+     "hi": 232.70180055401661,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BSF",
+     "label": "pulley BSF",
+     "hz": 46.890861377756075,
+     "lo": 45.48413553642339,
+     "hi": 46.890861377756075,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BSF",
+     "label": "pulley BSF 2x",
+     "hz": 93.78172275551215,
+     "lo": 90.96827107284678,
+     "hi": 93.78172275551215,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "FTF",
+     "label": "pulley FTF",
+     "hz": 8.975874307479225,
+     "lo": 8.706598078254848,
+     "hi": 8.975874307479225,
+     "approx": false,
+     "placeholder": true
+    }
+   ]
+  },
+  {
+   "rpm": 700,
+   "lines": [
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 1x",
+     "hz": 35.0,
+     "lo": 35.0,
+     "hi": 35.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 2x",
+     "hz": 70.0,
+     "lo": 70.0,
+     "hi": 70.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 3x",
+     "hz": 105.0,
+     "lo": 105.0,
+     "hi": 105.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 4x",
+     "hz": 140.0,
+     "lo": 140.0,
+     "hi": 140.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "crank",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 11.666666666666666,
+     "lo": 11.666666666666666,
+     "hi": 11.666666666666666,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "crank",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 23.333333333333332,
+     "lo": 23.333333333333332,
+     "hi": 23.333333333333332,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "crank",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 35.0,
+     "lo": 35.0,
+     "hi": 35.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "belt",
+     "kind": "belt_pass",
+     "label": "belt pass 1x",
+     "hz": 2.9500321259318785,
+     "lo": 2.9500321259318785,
+     "hi": 2.9500321259318785,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "belt",
+     "kind": "belt_pass",
+     "label": "belt pass 2x",
+     "hz": 5.900064251863757,
+     "lo": 5.900064251863757,
+     "hi": 5.900064251863757,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "belt",
+     "kind": "belt_pass",
+     "label": "belt pass 3x",
+     "hz": 8.850096377795635,
+     "lo": 8.850096377795635,
+     "hi": 8.850096377795635,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 12.833333333333334,
+     "lo": 12.448333333333334,
+     "hi": 12.833333333333334,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 25.666666666666668,
+     "lo": 24.89666666666667,
+     "hi": 25.666666666666668,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 38.5,
+     "lo": 37.345,
+     "hi": 38.5,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFO",
+     "label": "shaft BPFO",
+     "hz": 41.06666666666667,
+     "lo": 39.83466666666667,
+     "hi": 41.06666666666667,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFO",
+     "label": "shaft BPFO 2x",
+     "hz": 82.13333333333334,
+     "lo": 79.66933333333334,
+     "hi": 82.13333333333334,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFI",
+     "label": "shaft BPFI",
+     "hz": 61.6,
+     "lo": 59.752,
+     "hi": 61.6,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFI",
+     "label": "shaft BPFI 2x",
+     "hz": 123.2,
+     "lo": 119.504,
+     "hi": 123.2,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 31.048387096774192,
+     "lo": 30.116935483870964,
+     "hi": 31.048387096774192,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 62.096774193548384,
+     "lo": 60.23387096774193,
+     "hi": 62.096774193548384,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 93.14516129032258,
+     "lo": 90.3508064516129,
+     "hi": 93.14516129032258,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFO",
+     "label": "drive_end BPFO",
+     "hz": 94.79235993208829,
+     "lo": 91.94858913412564,
+     "hi": 94.79235993208829,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFO",
+     "label": "drive_end BPFO 2x",
+     "hz": 189.58471986417658,
+     "lo": 183.89717826825128,
+     "hi": 189.58471986417658,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFI",
+     "label": "drive_end BPFI",
+     "hz": 153.59473684210525,
+     "lo": 148.9868947368421,
+     "hi": 153.59473684210525,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFI",
+     "label": "drive_end BPFI 2x",
+     "hz": 307.1894736842105,
+     "lo": 297.9737894736842,
+     "hi": 307.1894736842105,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BSF",
+     "label": "drive_end BSF",
+     "hz": 61.90059119842737,
+     "lo": 60.04357346247455,
+     "hi": 61.90059119842737,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BSF",
+     "label": "drive_end BSF 2x",
+     "hz": 123.80118239685474,
+     "lo": 120.0871469249491,
+     "hi": 123.80118239685474,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "FTF",
+     "label": "drive_end FTF",
+     "hz": 11.849044991511036,
+     "lo": 11.493573641765705,
+     "hi": 11.849044991511036,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 14.25925925925926,
+     "lo": 13.83148148148148,
+     "hi": 14.25925925925926,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 28.51851851851852,
+     "lo": 27.66296296296296,
+     "hi": 28.51851851851852,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 42.77777777777778,
+     "lo": 41.49444444444445,
+     "hi": 42.77777777777778,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFO",
+     "label": "front BPFO",
+     "hz": 43.53426900584795,
+     "lo": 42.22824093567252,
+     "hi": 43.53426900584795,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFO",
+     "label": "front BPFO 2x",
+     "hz": 87.0685380116959,
+     "lo": 84.45648187134503,
+     "hi": 87.0685380116959,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFI",
+     "label": "front BPFI",
+     "hz": 70.53980506822612,
+     "lo": 68.42361091617933,
+     "hi": 70.53980506822612,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFI",
+     "label": "front BPFI 2x",
+     "hz": 141.07961013645223,
+     "lo": 136.84722183235866,
+     "hi": 141.07961013645223,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BSF",
+     "label": "front BSF",
+     "hz": 28.428419661499976,
+     "lo": 27.575567071654977,
+     "hi": 28.428419661499976,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BSF",
+     "label": "front BSF 2x",
+     "hz": 56.85683932299995,
+     "lo": 55.15113414330995,
+     "hi": 56.85683932299995,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "FTF",
+     "label": "front FTF",
+     "hz": 5.441783625730994,
+     "lo": 5.278530116959065,
+     "hi": 5.441783625730994,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 25.32894736842105,
+     "lo": 24.569078947368418,
+     "hi": 25.32894736842105,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 50.6578947368421,
+     "lo": 49.138157894736835,
+     "hi": 50.6578947368421,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 75.98684210526315,
+     "lo": 73.70723684210526,
+     "hi": 75.98684210526315,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFO",
+     "label": "pulley BPFO",
+     "hz": 77.33060941828255,
+     "lo": 75.01069113573406,
+     "hi": 77.33060941828255,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFO",
+     "label": "pulley BPFO 2x",
+     "hz": 154.6612188365651,
+     "lo": 150.02138227146813,
+     "hi": 154.6612188365651,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFI",
+     "label": "pulley BPFI",
+     "hz": 125.30096952908586,
+     "lo": 121.54194044321328,
+     "hi": 125.30096952908586,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFI",
+     "label": "pulley BPFI 2x",
+     "hz": 250.60193905817172,
+     "lo": 243.08388088642656,
+     "hi": 250.60193905817172,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BSF",
+     "label": "pulley BSF",
+     "hz": 50.497850714506534,
+     "lo": 48.982915193071335,
+     "hi": 50.497850714506534,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BSF",
+     "label": "pulley BSF 2x",
+     "hz": 100.99570142901307,
+     "lo": 97.96583038614267,
+     "hi": 100.99570142901307,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "FTF",
+     "label": "pulley FTF",
+     "hz": 9.666326177285319,
+     "lo": 9.376336391966758,
+     "hi": 9.666326177285319,
+     "approx": false,
+     "placeholder": true
+    }
+   ]
+  },
+  {
+   "rpm": 1000,
+   "lines": [
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 1x",
+     "hz": 50.0,
+     "lo": 50.0,
+     "hi": 50.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 2x",
+     "hz": 100.0,
+     "lo": 100.0,
+     "hi": 100.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 3x",
+     "hz": 150.0,
+     "lo": 150.0,
+     "hi": 150.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 4x",
+     "hz": 200.0,
+     "lo": 200.0,
+     "hi": 200.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "crank",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 16.666666666666668,
+     "lo": 16.666666666666668,
+     "hi": 16.666666666666668,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "crank",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 33.333333333333336,
+     "lo": 33.333333333333336,
+     "hi": 33.333333333333336,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "crank",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 50.0,
+     "lo": 50.0,
+     "hi": 50.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "belt",
+     "kind": "belt_pass",
+     "label": "belt pass 1x",
+     "hz": 4.2143316084741125,
+     "lo": 4.2143316084741125,
+     "hi": 4.2143316084741125,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "belt",
+     "kind": "belt_pass",
+     "label": "belt pass 2x",
+     "hz": 8.428663216948225,
+     "lo": 8.428663216948225,
+     "hi": 8.428663216948225,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "belt",
+     "kind": "belt_pass",
+     "label": "belt pass 3x",
+     "hz": 12.642994825422338,
+     "lo": 12.642994825422338,
+     "hi": 12.642994825422338,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 18.333333333333332,
+     "lo": 17.78333333333333,
+     "hi": 18.333333333333332,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 36.666666666666664,
+     "lo": 35.56666666666666,
+     "hi": 36.666666666666664,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 55.0,
+     "lo": 53.35,
+     "hi": 55.0,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFO",
+     "label": "shaft BPFO",
+     "hz": 58.666666666666664,
+     "lo": 56.906666666666666,
+     "hi": 58.666666666666664,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFO",
+     "label": "shaft BPFO 2x",
+     "hz": 117.33333333333333,
+     "lo": 113.81333333333333,
+     "hi": 117.33333333333333,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFI",
+     "label": "shaft BPFI",
+     "hz": 87.99999999999999,
+     "lo": 85.35999999999999,
+     "hi": 87.99999999999999,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFI",
+     "label": "shaft BPFI 2x",
+     "hz": 175.99999999999997,
+     "lo": 170.71999999999997,
+     "hi": 175.99999999999997,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 44.354838709677416,
+     "lo": 43.024193548387096,
+     "hi": 44.354838709677416,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 88.70967741935483,
+     "lo": 86.04838709677419,
+     "hi": 88.70967741935483,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 133.06451612903226,
+     "lo": 129.07258064516128,
+     "hi": 133.06451612903226,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFO",
+     "label": "drive_end BPFO",
+     "hz": 135.4176570458404,
+     "lo": 131.35512733446518,
+     "hi": 135.4176570458404,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFO",
+     "label": "drive_end BPFO 2x",
+     "hz": 270.8353140916808,
+     "lo": 262.71025466893036,
+     "hi": 270.8353140916808,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFI",
+     "label": "drive_end BPFI",
+     "hz": 219.42105263157893,
+     "lo": 212.83842105263156,
+     "hi": 219.42105263157893,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFI",
+     "label": "drive_end BPFI 2x",
+     "hz": 438.84210526315786,
+     "lo": 425.6768421052631,
+     "hi": 438.84210526315786,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BSF",
+     "label": "drive_end BSF",
+     "hz": 88.42941599775337,
+     "lo": 85.77653351782077,
+     "hi": 88.42941599775337,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BSF",
+     "label": "drive_end BSF 2x",
+     "hz": 176.85883199550673,
+     "lo": 171.55306703564153,
+     "hi": 176.85883199550673,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "FTF",
+     "label": "drive_end FTF",
+     "hz": 16.92720713073005,
+     "lo": 16.419390916808148,
+     "hi": 16.92720713073005,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 20.37037037037037,
+     "lo": 19.75925925925926,
+     "hi": 20.37037037037037,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 40.74074074074074,
+     "lo": 39.51851851851852,
+     "hi": 40.74074074074074,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 61.111111111111114,
+     "lo": 59.27777777777778,
+     "hi": 61.111111111111114,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFO",
+     "label": "front BPFO",
+     "hz": 62.19181286549708,
+     "lo": 60.326058479532165,
+     "hi": 62.19181286549708,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFO",
+     "label": "front BPFO 2x",
+     "hz": 124.38362573099415,
+     "lo": 120.65211695906433,
+     "hi": 124.38362573099415,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFI",
+     "label": "front BPFI",
+     "hz": 100.77115009746588,
+     "lo": 97.7480155945419,
+     "hi": 100.77115009746588,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFI",
+     "label": "front BPFI 2x",
+     "hz": 201.54230019493176,
+     "lo": 195.4960311890838,
+     "hi": 201.54230019493176,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BSF",
+     "label": "front BSF",
+     "hz": 40.61202808785711,
+     "lo": 39.3936672452214,
+     "hi": 40.61202808785711,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BSF",
+     "label": "front BSF 2x",
+     "hz": 81.22405617571422,
+     "lo": 78.7873344904428,
+     "hi": 81.22405617571422,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "FTF",
+     "label": "front FTF",
+     "hz": 7.773976608187135,
+     "lo": 7.540757309941521,
+     "hi": 7.773976608187135,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 36.18421052631579,
+     "lo": 35.098684210526315,
+     "hi": 36.18421052631579,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 72.36842105263158,
+     "lo": 70.19736842105263,
+     "hi": 72.36842105263158,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 108.55263157894737,
+     "lo": 105.29605263157895,
+     "hi": 108.55263157894737,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFO",
+     "label": "pulley BPFO",
+     "hz": 110.47229916897507,
+     "lo": 107.15813019390582,
+     "hi": 110.47229916897507,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFO",
+     "label": "pulley BPFO 2x",
+     "hz": 220.94459833795014,
+     "lo": 214.31626038781164,
+     "hi": 220.94459833795014,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFI",
+     "label": "pulley BPFI",
+     "hz": 179.00138504155123,
+     "lo": 173.6313434903047,
+     "hi": 179.00138504155123,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFI",
+     "label": "pulley BPFI 2x",
+     "hz": 358.00277008310246,
+     "lo": 347.2626869806094,
+     "hi": 358.00277008310246,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BSF",
+     "label": "pulley BSF",
+     "hz": 72.13978673500934,
+     "lo": 69.97559313295906,
+     "hi": 72.13978673500934,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BSF",
+     "label": "pulley BSF 2x",
+     "hz": 144.27957347001868,
+     "lo": 139.95118626591812,
+     "hi": 144.27957347001868,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "FTF",
+     "label": "pulley FTF",
+     "hz": 13.809037396121884,
+     "lo": 13.394766274238227,
+     "hi": 13.809037396121884,
+     "approx": false,
+     "placeholder": true
+    }
+   ]
+  },
+  {
+   "rpm": 1500,
+   "lines": [
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 1x",
+     "hz": 75.0,
+     "lo": 75.0,
+     "hi": 75.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 2x",
+     "hz": 150.0,
+     "lo": 150.0,
+     "hi": 150.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 3x",
+     "hz": 225.0,
+     "lo": 225.0,
+     "hi": 225.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 4x",
+     "hz": 300.0,
+     "lo": 300.0,
+     "hi": 300.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "crank",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 25.0,
+     "lo": 25.0,
+     "hi": 25.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "crank",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 50.0,
+     "lo": 50.0,
+     "hi": 50.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "crank",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 75.0,
+     "lo": 75.0,
+     "hi": 75.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "belt",
+     "kind": "belt_pass",
+     "label": "belt pass 1x",
+     "hz": 6.321497412711168,
+     "lo": 6.321497412711168,
+     "hi": 6.321497412711168,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "belt",
+     "kind": "belt_pass",
+     "label": "belt pass 2x",
+     "hz": 12.642994825422337,
+     "lo": 12.642994825422337,
+     "hi": 12.642994825422337,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "belt",
+     "kind": "belt_pass",
+     "label": "belt pass 3x",
+     "hz": 18.964492238133506,
+     "lo": 18.964492238133506,
+     "hi": 18.964492238133506,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 27.5,
+     "lo": 26.675,
+     "hi": 27.5,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 55.0,
+     "lo": 53.35,
+     "hi": 55.0,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 82.5,
+     "lo": 80.02499999999999,
+     "hi": 82.5,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFO",
+     "label": "shaft BPFO",
+     "hz": 88.0,
+     "lo": 85.36,
+     "hi": 88.0,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFO",
+     "label": "shaft BPFO 2x",
+     "hz": 176.0,
+     "lo": 170.72,
+     "hi": 176.0,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFI",
+     "label": "shaft BPFI",
+     "hz": 132.0,
+     "lo": 128.04,
+     "hi": 132.0,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFI",
+     "label": "shaft BPFI 2x",
+     "hz": 264.0,
+     "lo": 256.08,
+     "hi": 264.0,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 66.53225806451613,
+     "lo": 64.53629032258064,
+     "hi": 66.53225806451613,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 133.06451612903226,
+     "lo": 129.07258064516128,
+     "hi": 133.06451612903226,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 199.59677419354838,
+     "lo": 193.60887096774192,
+     "hi": 199.59677419354838,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFO",
+     "label": "drive_end BPFO",
+     "hz": 203.12648556876061,
+     "lo": 197.0326910016978,
+     "hi": 203.12648556876061,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFO",
+     "label": "drive_end BPFO 2x",
+     "hz": 406.25297113752123,
+     "lo": 394.0653820033956,
+     "hi": 406.25297113752123,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFI",
+     "label": "drive_end BPFI",
+     "hz": 329.1315789473684,
+     "lo": 319.2576315789473,
+     "hi": 329.1315789473684,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFI",
+     "label": "drive_end BPFI 2x",
+     "hz": 658.2631578947368,
+     "lo": 638.5152631578947,
+     "hi": 658.2631578947368,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BSF",
+     "label": "drive_end BSF",
+     "hz": 132.64412399663007,
+     "lo": 128.66480027673117,
+     "hi": 132.64412399663007,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BSF",
+     "label": "drive_end BSF 2x",
+     "hz": 265.28824799326014,
+     "lo": 257.32960055346234,
+     "hi": 265.28824799326014,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "FTF",
+     "label": "drive_end FTF",
+     "hz": 25.390810696095077,
+     "lo": 24.629086375212225,
+     "hi": 25.390810696095077,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 30.555555555555557,
+     "lo": 29.63888888888889,
+     "hi": 30.555555555555557,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 61.111111111111114,
+     "lo": 59.27777777777778,
+     "hi": 61.111111111111114,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 91.66666666666667,
+     "lo": 88.91666666666667,
+     "hi": 91.66666666666667,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFO",
+     "label": "front BPFO",
+     "hz": 93.28771929824562,
+     "lo": 90.48908771929825,
+     "hi": 93.28771929824562,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFO",
+     "label": "front BPFO 2x",
+     "hz": 186.57543859649124,
+     "lo": 180.9781754385965,
+     "hi": 186.57543859649124,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFI",
+     "label": "front BPFI",
+     "hz": 151.15672514619882,
+     "lo": 146.62202339181286,
+     "hi": 151.15672514619882,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFI",
+     "label": "front BPFI 2x",
+     "hz": 302.31345029239765,
+     "lo": 293.2440467836257,
+     "hi": 302.31345029239765,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BSF",
+     "label": "front BSF",
+     "hz": 60.91804213178566,
+     "lo": 59.09050086783209,
+     "hi": 60.91804213178566,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BSF",
+     "label": "front BSF 2x",
+     "hz": 121.83608426357132,
+     "lo": 118.18100173566418,
+     "hi": 121.83608426357132,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "FTF",
+     "label": "front FTF",
+     "hz": 11.660964912280702,
+     "lo": 11.311135964912282,
+     "hi": 11.660964912280702,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 54.276315789473685,
+     "lo": 52.64802631578947,
+     "hi": 54.276315789473685,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 108.55263157894737,
+     "lo": 105.29605263157895,
+     "hi": 108.55263157894737,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 162.82894736842104,
+     "lo": 157.9440789473684,
+     "hi": 162.82894736842104,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFO",
+     "label": "pulley BPFO",
+     "hz": 165.70844875346262,
+     "lo": 160.73719529085875,
+     "hi": 165.70844875346262,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFO",
+     "label": "pulley BPFO 2x",
+     "hz": 331.41689750692524,
+     "lo": 321.4743905817175,
+     "hi": 331.41689750692524,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFI",
+     "label": "pulley BPFI",
+     "hz": 268.50207756232686,
+     "lo": 260.44701523545706,
+     "hi": 268.50207756232686,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFI",
+     "label": "pulley BPFI 2x",
+     "hz": 537.0041551246537,
+     "lo": 520.8940304709141,
+     "hi": 537.0041551246537,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BSF",
+     "label": "pulley BSF",
+     "hz": 108.20968010251401,
+     "lo": 104.9633896994386,
+     "hi": 108.20968010251401,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BSF",
+     "label": "pulley BSF 2x",
+     "hz": 216.41936020502803,
+     "lo": 209.9267793988772,
+     "hi": 216.41936020502803,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "FTF",
+     "label": "pulley FTF",
+     "hz": 20.713556094182827,
+     "lo": 20.092149411357344,
+     "hi": 20.713556094182827,
+     "approx": false,
+     "placeholder": true
+    }
+   ]
+  },
+  {
+   "rpm": 2500,
+   "lines": [
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 1x",
+     "hz": 125.0,
+     "lo": 125.0,
+     "hi": 125.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 2x",
+     "hz": 250.0,
+     "lo": 250.0,
+     "hi": 250.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 3x",
+     "hz": 375.0,
+     "lo": 375.0,
+     "hi": 375.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 4x",
+     "hz": 500.0,
+     "lo": 500.0,
+     "hi": 500.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "crank",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 41.666666666666664,
+     "lo": 41.666666666666664,
+     "hi": 41.666666666666664,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "crank",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 83.33333333333333,
+     "lo": 83.33333333333333,
+     "hi": 83.33333333333333,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "crank",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 125.0,
+     "lo": 125.0,
+     "hi": 125.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "belt",
+     "kind": "belt_pass",
+     "label": "belt pass 1x",
+     "hz": 10.535829021185279,
+     "lo": 10.535829021185279,
+     "hi": 10.535829021185279,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "belt",
+     "kind": "belt_pass",
+     "label": "belt pass 2x",
+     "hz": 21.071658042370558,
+     "lo": 21.071658042370558,
+     "hi": 21.071658042370558,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "belt",
+     "kind": "belt_pass",
+     "label": "belt pass 3x",
+     "hz": 31.607487063555837,
+     "lo": 31.607487063555837,
+     "hi": 31.607487063555837,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 45.833333333333336,
+     "lo": 44.458333333333336,
+     "hi": 45.833333333333336,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 91.66666666666667,
+     "lo": 88.91666666666667,
+     "hi": 91.66666666666667,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 137.5,
+     "lo": 133.375,
+     "hi": 137.5,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFO",
+     "label": "shaft BPFO",
+     "hz": 146.66666666666669,
+     "lo": 142.26666666666668,
+     "hi": 146.66666666666669,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFO",
+     "label": "shaft BPFO 2x",
+     "hz": 293.33333333333337,
+     "lo": 284.53333333333336,
+     "hi": 293.33333333333337,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFI",
+     "label": "shaft BPFI",
+     "hz": 220.0,
+     "lo": 213.4,
+     "hi": 220.0,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFI",
+     "label": "shaft BPFI 2x",
+     "hz": 440.0,
+     "lo": 426.8,
+     "hi": 440.0,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 110.88709677419355,
+     "lo": 107.56048387096774,
+     "hi": 110.88709677419355,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 221.7741935483871,
+     "lo": 215.1209677419355,
+     "hi": 221.7741935483871,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 332.66129032258067,
+     "lo": 322.68145161290323,
+     "hi": 332.66129032258067,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFO",
+     "label": "drive_end BPFO",
+     "hz": 338.544142614601,
+     "lo": 328.387818336163,
+     "hi": 338.544142614601,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFO",
+     "label": "drive_end BPFO 2x",
+     "hz": 677.088285229202,
+     "lo": 656.775636672326,
+     "hi": 677.088285229202,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFI",
+     "label": "drive_end BPFI",
+     "hz": 548.5526315789474,
+     "lo": 532.0960526315789,
+     "hi": 548.5526315789474,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFI",
+     "label": "drive_end BPFI 2x",
+     "hz": 1097.1052631578948,
+     "lo": 1064.1921052631578,
+     "hi": 1097.1052631578948,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BSF",
+     "label": "drive_end BSF",
+     "hz": 221.07353999438345,
+     "lo": 214.44133379455195,
+     "hi": 221.07353999438345,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BSF",
+     "label": "drive_end BSF 2x",
+     "hz": 442.1470799887669,
+     "lo": 428.8826675891039,
+     "hi": 442.1470799887669,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "FTF",
+     "label": "drive_end FTF",
+     "hz": 42.31801782682513,
+     "lo": 41.04847729202037,
+     "hi": 42.31801782682513,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 50.925925925925924,
+     "lo": 49.398148148148145,
+     "hi": 50.925925925925924,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 101.85185185185185,
+     "lo": 98.79629629629629,
+     "hi": 101.85185185185185,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 152.77777777777777,
+     "lo": 148.19444444444443,
+     "hi": 152.77777777777777,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFO",
+     "label": "front BPFO",
+     "hz": 155.47953216374268,
+     "lo": 150.8151461988304,
+     "hi": 155.47953216374268,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFO",
+     "label": "front BPFO 2x",
+     "hz": 310.95906432748535,
+     "lo": 301.6302923976608,
+     "hi": 310.95906432748535,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFI",
+     "label": "front BPFI",
+     "hz": 251.92787524366472,
+     "lo": 244.37003898635476,
+     "hi": 251.92787524366472,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFI",
+     "label": "front BPFI 2x",
+     "hz": 503.85575048732943,
+     "lo": 488.7400779727095,
+     "hi": 503.85575048732943,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BSF",
+     "label": "front BSF",
+     "hz": 101.53007021964277,
+     "lo": 98.48416811305349,
+     "hi": 101.53007021964277,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BSF",
+     "label": "front BSF 2x",
+     "hz": 203.06014043928553,
+     "lo": 196.96833622610697,
+     "hi": 203.06014043928553,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "FTF",
+     "label": "front FTF",
+     "hz": 19.434941520467834,
+     "lo": 18.8518932748538,
+     "hi": 19.434941520467834,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 90.46052631578948,
+     "lo": 87.7467105263158,
+     "hi": 90.46052631578948,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 180.92105263157896,
+     "lo": 175.4934210526316,
+     "hi": 180.92105263157896,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 271.38157894736844,
+     "lo": 263.2401315789474,
+     "hi": 271.38157894736844,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFO",
+     "label": "pulley BPFO",
+     "hz": 276.1807479224377,
+     "lo": 267.89532548476456,
+     "hi": 276.1807479224377,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFO",
+     "label": "pulley BPFO 2x",
+     "hz": 552.3614958448754,
+     "lo": 535.7906509695291,
+     "hi": 552.3614958448754,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFI",
+     "label": "pulley BPFI",
+     "hz": 447.5034626038781,
+     "lo": 434.07835872576175,
+     "hi": 447.5034626038781,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFI",
+     "label": "pulley BPFI 2x",
+     "hz": 895.0069252077562,
+     "lo": 868.1567174515235,
+     "hi": 895.0069252077562,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BSF",
+     "label": "pulley BSF",
+     "hz": 180.34946683752335,
+     "lo": 174.93898283239764,
+     "hi": 180.34946683752335,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BSF",
+     "label": "pulley BSF 2x",
+     "hz": 360.6989336750467,
+     "lo": 349.8779656647953,
+     "hi": 360.6989336750467,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "FTF",
+     "label": "pulley FTF",
+     "hz": 34.522593490304715,
+     "lo": 33.48691568559557,
+     "hi": 34.522593490304715,
+     "approx": false,
+     "placeholder": true
+    }
+   ]
+  },
+  {
+   "rpm": 3200,
+   "lines": [
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 1x",
+     "hz": 160.0,
+     "lo": 160.0,
+     "hi": 160.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 2x",
+     "hz": 320.0,
+     "lo": 320.0,
+     "hi": 320.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 3x",
+     "hz": 480.0,
+     "lo": 480.0,
+     "hi": 480.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "engine",
+     "kind": "firing",
+     "label": "firing 4x",
+     "hz": 640.0,
+     "lo": 640.0,
+     "hi": 640.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "crank",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 53.333333333333336,
+     "lo": 53.333333333333336,
+     "hi": 53.333333333333336,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "crank",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 106.66666666666667,
+     "lo": 106.66666666666667,
+     "hi": 106.66666666666667,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "crank",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 160.0,
+     "lo": 160.0,
+     "hi": 160.0,
+     "approx": false,
+     "placeholder": false
+    },
+    {
+     "component": "belt",
+     "kind": "belt_pass",
+     "label": "belt pass 1x",
+     "hz": 13.48586114711716,
+     "lo": 13.48586114711716,
+     "hi": 13.48586114711716,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "belt",
+     "kind": "belt_pass",
+     "label": "belt pass 2x",
+     "hz": 26.97172229423432,
+     "lo": 26.97172229423432,
+     "hi": 26.97172229423432,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "belt",
+     "kind": "belt_pass",
+     "label": "belt pass 3x",
+     "hz": 40.457583441351474,
+     "lo": 40.457583441351474,
+     "hi": 40.457583441351474,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 58.666666666666664,
+     "lo": 56.906666666666666,
+     "hi": 58.666666666666664,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 117.33333333333333,
+     "lo": 113.81333333333333,
+     "hi": 117.33333333333333,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 176.0,
+     "lo": 170.72,
+     "hi": 176.0,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFO",
+     "label": "shaft BPFO",
+     "hz": 187.73333333333335,
+     "lo": 182.10133333333334,
+     "hi": 187.73333333333335,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFO",
+     "label": "shaft BPFO 2x",
+     "hz": 375.4666666666667,
+     "lo": 364.2026666666667,
+     "hi": 375.4666666666667,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFI",
+     "label": "shaft BPFI",
+     "hz": 281.59999999999997,
+     "lo": 273.152,
+     "hi": 281.59999999999997,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "water_pump",
+     "kind": "BPFI",
+     "label": "shaft BPFI 2x",
+     "hz": 563.1999999999999,
+     "lo": 546.304,
+     "hi": 563.1999999999999,
+     "approx": true,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 141.93548387096774,
+     "lo": 137.67741935483872,
+     "hi": 141.93548387096774,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 283.8709677419355,
+     "lo": 275.35483870967744,
+     "hi": 283.8709677419355,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 425.80645161290323,
+     "lo": 413.0322580645161,
+     "hi": 425.80645161290323,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFO",
+     "label": "drive_end BPFO",
+     "hz": 433.3365025466893,
+     "lo": 420.33640747028863,
+     "hi": 433.3365025466893,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFO",
+     "label": "drive_end BPFO 2x",
+     "hz": 866.6730050933786,
+     "lo": 840.6728149405773,
+     "hi": 866.6730050933786,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFI",
+     "label": "drive_end BPFI",
+     "hz": 702.1473684210526,
+     "lo": 681.0829473684211,
+     "hi": 702.1473684210526,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BPFI",
+     "label": "drive_end BPFI 2x",
+     "hz": 1404.2947368421053,
+     "lo": 1362.1658947368421,
+     "hi": 1404.2947368421053,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BSF",
+     "label": "drive_end BSF",
+     "hz": 282.97413119281083,
+     "lo": 274.4849072570265,
+     "hi": 282.97413119281083,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "BSF",
+     "label": "drive_end BSF 2x",
+     "hz": 565.9482623856217,
+     "lo": 548.969814514053,
+     "hi": 565.9482623856217,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "alternator",
+     "kind": "FTF",
+     "label": "drive_end FTF",
+     "hz": 54.16706281833616,
+     "lo": 52.54205093378608,
+     "hi": 54.16706281833616,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 65.18518518518519,
+     "lo": 63.229629629629635,
+     "hi": 65.18518518518519,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 130.37037037037038,
+     "lo": 126.45925925925927,
+     "hi": 130.37037037037038,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 195.55555555555557,
+     "lo": 189.6888888888889,
+     "hi": 195.55555555555557,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFO",
+     "label": "front BPFO",
+     "hz": 199.01380116959066,
+     "lo": 193.04338713450295,
+     "hi": 199.01380116959066,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFO",
+     "label": "front BPFO 2x",
+     "hz": 398.0276023391813,
+     "lo": 386.0867742690059,
+     "hi": 398.0276023391813,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFI",
+     "label": "front BPFI",
+     "hz": 322.46768031189083,
+     "lo": 312.79364990253407,
+     "hi": 322.46768031189083,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BPFI",
+     "label": "front BPFI 2x",
+     "hz": 644.9353606237817,
+     "lo": 625.5872998050681,
+     "hi": 644.9353606237817,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BSF",
+     "label": "front BSF",
+     "hz": 129.95848988114275,
+     "lo": 126.05973518470847,
+     "hi": 129.95848988114275,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "BSF",
+     "label": "front BSF 2x",
+     "hz": 259.9169797622855,
+     "lo": 252.11947036941694,
+     "hi": 259.9169797622855,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "ps_pump",
+     "kind": "FTF",
+     "label": "front FTF",
+     "hz": 24.876725146198833,
+     "lo": 24.13042339181287,
+     "hi": 24.876725146198833,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "shaft",
+     "label": "1x shaft",
+     "hz": 115.78947368421052,
+     "lo": 112.3157894736842,
+     "hi": 115.78947368421052,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "shaft",
+     "label": "2x shaft",
+     "hz": 231.57894736842104,
+     "lo": 224.6315789473684,
+     "hi": 231.57894736842104,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "shaft",
+     "label": "3x shaft",
+     "hz": 347.36842105263156,
+     "lo": 336.9473684210526,
+     "hi": 347.36842105263156,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFO",
+     "label": "pulley BPFO",
+     "hz": 353.5113573407202,
+     "lo": 342.90601662049863,
+     "hi": 353.5113573407202,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFO",
+     "label": "pulley BPFO 2x",
+     "hz": 707.0227146814404,
+     "lo": 685.8120332409973,
+     "hi": 707.0227146814404,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFI",
+     "label": "pulley BPFI",
+     "hz": 572.8044321329639,
+     "lo": 555.620299168975,
+     "hi": 572.8044321329639,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BPFI",
+     "label": "pulley BPFI 2x",
+     "hz": 1145.6088642659279,
+     "lo": 1111.24059833795,
+     "hi": 1145.6088642659279,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BSF",
+     "label": "pulley BSF",
+     "hz": 230.84731755202986,
+     "lo": 223.92189802546895,
+     "hi": 230.84731755202986,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "BSF",
+     "label": "pulley BSF 2x",
+     "hz": 461.6946351040597,
+     "lo": 447.8437960509379,
+     "hi": 461.6946351040597,
+     "approx": false,
+     "placeholder": true
+    },
+    {
+     "component": "idler",
+     "kind": "FTF",
+     "label": "pulley FTF",
+     "hz": 44.18891966759003,
+     "lo": 42.86325207756233,
+     "hi": 44.18891966759003,
+     "approx": false,
+     "placeholder": true
+    }
+   ]
+  }
+ ]
+}

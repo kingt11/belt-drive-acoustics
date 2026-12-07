@@ -1,0 +1,59 @@
+# Example vehicle config: generic numbers, safe to commit.
+# Copy to config/vehicle.yaml (gitignored) and put your real measurements there.
+#
+# Units: millimetres. Measure pulley diameters at the belt contact surface
+# (where the ribs ride), not the outer flange.
+#
+# placeholder: true marks a value that is a guess. Every predicted frequency that
+# depends on it is tagged in the output, so you know which lines to trust.
+
+engine:
+  cylinders: 6
+  strokes: 4
+
+belt:
+  length_mm: 2050
+  placeholder: true
+
+# The crank pulley drives the belt. List every pulley the belt touches.
+#
+# bearings: a list (front / rear bearing, etc.). Each entry is one of:
+#   {designation: "6203"}                          look up geometry in bearings.yaml
+#   {n: 8, ball_dia_mm: 6.7, pitch_dia_mm: 28.5}   explicit geometry
+#   {n: 8}                                         ball count only -> approximate BPFO/BPFI
+#   (omit bearings)                                shaft harmonics only
+pulleys:
+  crank:
+    dia_mm: 165
+    driver: true
+    placeholder: true
+  water_pump:
+    dia_mm: 150
+    placeholder: true
+    bearings:
+      - {name: shaft, n: 8}
+  alternator:
+    dia_mm: 62
+    placeholder: true
+    bearings:
+      - {name: drive_end, designation: "6203"}
+  ps_pump:
+    dia_mm: 135
+    placeholder: true
+    bearings:
+      - {name: front, designation: "6203"}
+  idler:
+    dia_mm: 76
+    placeholder: true
+    bearings:
+      - {name: pulley, designation: "6203"}
+
+# Real driven-pulley speed is a little below the ideal ratio because of belt slip.
+# Predicted driven-pulley lines are drawn as a band [ideal*(1+lo%), ideal*(1+hi%)].
+slip_band_pct: [-3.0, 0.0]
+
+analysis:
+  envelope_band_hz: [2000, 8000]   # band-pass before envelope detection (bearing view)
+  match_tolerance_pct: 2.0         # extra tolerance around a band when matching peaks
+  squeal_min_hz: 1000              # tonal peaks above this that match nothing -> squeal flag
+  rpm_search_pct: 20               # search +/- this around the stated RPM for the firing peak

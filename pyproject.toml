@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "belt-acoustics"
+version = "0.1.0"
+description = "Predict accessory belt-drive frequencies by RPM and compare against stethoscope recordings"
+requires-python = ">=3.10"
+dependencies = ["numpy", "scipy", "matplotlib", "pyyaml", "python-dotenv"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+belt-calc = "belt_acoustics.calc:main"
+belt-analyze = "belt_acoustics.analyze:main"
+belt-export-web = "belt_acoustics.export_web:main"
+
+[tool.setuptools]
+packages = ["belt_acoustics"]

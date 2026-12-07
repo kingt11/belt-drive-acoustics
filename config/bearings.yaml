@@ -1,0 +1,91 @@
+# Deep-groove ball bearing geometry catalog.
+#   n            number of balls
+#   ball_dia_mm  ball diameter (Dw)
+#   pitch_dia_mm pitch diameter; if omitted it is estimated as (bore + od) / 2
+#   contact_deg  contact angle (0 for radial deep-groove bearings)
+#   verified     true only when n and ball_dia_mm were checked against a manufacturer catalog
+#   source       where the numbers came from
+#
+# Ball count and ball size vary between manufacturers for the same designation.
+# When you know the actual brand/part, override values here (or add a new entry)
+# and set verified: true with the source.
+
+"6201":
+  bore_mm: 12
+  od_mm: 32
+  width_mm: 10
+  n: 7
+  ball_dia_mm: 5.953
+  contact_deg: 0
+  verified: false
+  source: "typical published value; confirm against manufacturer catalog"
+
+"6202":
+  bore_mm: 15
+  od_mm: 35
+  width_mm: 11
+  n: 8
+  ball_dia_mm: 5.953
+  contact_deg: 0
+  verified: false
+  source: "typical published value; confirm against manufacturer catalog"
+
+"6203":
+  bore_mm: 17
+  od_mm: 40
+  width_mm: 12
+  n: 8
+  ball_dia_mm: 6.747
+  contact_deg: 0
+  verified: true
+  source: "NSK catalog page 6203 (z=8, Dw=6.747 mm); pitch dia estimated"
+
+"6204":
+  bore_mm: 20
+  od_mm: 47
+  width_mm: 14
+  n: 8
+  ball_dia_mm: 7.938
+  contact_deg: 0
+  verified: false
+  source: "typical published value; confirm against manufacturer catalog"
+
+"6205":
+  bore_mm: 25
+  od_mm: 52
+  width_mm: 15
+  n: 9
+  ball_dia_mm: 7.938
+  contact_deg: 0
+  verified: false
+  source: "typical published value; confirm against manufacturer catalog"
+
+"6302":
+  bore_mm: 15
+  od_mm: 42
+  width_mm: 13
+  n: 7
+  ball_dia_mm: 7.144
+  contact_deg: 0
+  verified: false
+  source: "typical published value; confirm against manufacturer catalog"
+
+"6303":
+  bore_mm: 17
+  od_mm: 47
+  width_mm: 14
+  n: 7
+  ball_dia_mm: 8.731
+  contact_deg: 0
+  verified: false
+  source: "typical published value; confirm against manufacturer catalog"
+
+"6304":
+  bore_mm: 20
+  od_mm: 52
+  width_mm: 15
+  n: 7
+  ball_dia_mm: 9.525
+  contact_deg: 0
+  verified: false
+  source: "typical published value; confirm against manufacturer catalog"
