@@ -14,6 +14,8 @@ matching against reference audio, this tool works from the physics:
 
 Then it marks which peaks in your recording line up with which part.
 
+**Phone page:** https://kingt11.github.io/belt-drive-acoustics/
+
 ## Contents
 
 | | |
@@ -35,6 +37,8 @@ vim config/vehicle.yaml                              # measurements (committed)
 ```
 
 ### Keeping personal info out of git
+
+This repository is **public**, so this matters.
 
 `config/vehicle.yaml` is committed, but it holds **measurements only**: pulley sizes,
 belt length, bearings. No vehicle name, owner, VIN or location goes in it, or anywhere else
@@ -89,7 +93,8 @@ It writes `<name>_analysis.png` and `<name>_report.md` next to the WAV.
 
 ## Phone page
 
-`web/` is a static page with no build step. It's published with GitHub Pages
+`web/` is a static page with no build step, live at
+https://kingt11.github.io/belt-drive-acoustics/. It's published with GitHub Pages
 (`.github/workflows/pages.yml`), and the mic needs HTTPS, which Pages provides. The page
 ships with the generic example config only. To use your own:
 
@@ -154,3 +159,7 @@ golden vectors: `python -m belt_acoustics.export_web --golden`.
 
 - Anomaly detection trained on your own baseline recordings (autoencoder, as in the DCASE / MIMII machine-sound work) once there are enough clips.
 - Extend the config to wheel bearings, transmission input bearing and throwout bearing (clutch-pedal-dependent noise).
+
+## License
+
+MIT, see [LICENSE](LICENSE).

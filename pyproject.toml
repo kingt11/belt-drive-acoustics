@@ -7,6 +7,7 @@ name = "belt-acoustics"
 version = "0.1.0"
 description = "Predict accessory belt-drive frequencies by RPM and compare against stethoscope recordings"
 requires-python = ">=3.10"
+license = { text = "MIT" }
 dependencies = ["numpy", "scipy", "matplotlib", "pyyaml", "python-dotenv"]
 
 [project.optional-dependencies]
