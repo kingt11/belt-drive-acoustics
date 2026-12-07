@@ -1,0 +1,35 @@
+# --- secrets / personal (never commit) ---
+.env
+.private-patterns
+config/vehicle.yaml
+config/*.local.yaml
+config/*.local.json
+web/vehicle.json
+
+# --- recordings and generated output ---
+recordings/*
+!recordings/README.md
+reports/
+*.wav
+*.png
+!docs/img/*.png
+
+# --- python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.coverage
+
+# --- editors / OS ---
+*.swp
+*.swo
+*~
+.DS_Store
+
+# --- node (parity test only) ---
+node_modules/
