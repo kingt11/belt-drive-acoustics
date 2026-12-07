@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Belt drive acoustics</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1f; --muted:#666; --line:#ddd;
+          --ok:#1f7a3a; --warn:#9a6700; --bad:#b42318; --accent:#1f5fbf; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+         background:var(--bg); color:var(--ink); }
+  header { padding:12px 16px; background:var(--ink); color:#fff; }
+  header h1 { font-size:17px; margin:0; }
+  header small { color:#bbb; }
+  main { max-width:900px; margin:0 auto; padding:12px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px;
+            padding:12px; margin-bottom:12px; }
+  h2 { font-size:15px; margin:0 0 8px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  label { font-size:13px; color:var(--muted); }
+  input[type=number], select { font-size:16px; padding:6px 8px; border:1px solid var(--line);
+         border-radius:6px; background:#fff; }
+  input[type=number] { width:96px; }
+  input[type=range] { flex:1; min-width:160px; }
+  button, .btn { font-size:15px; padding:8px 12px; border-radius:8px; border:1px solid var(--accent);
+         background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary, .btn.secondary { background:#fff; color:var(--accent); }
+  button:disabled { opacity:.5; }
+  input[type=file] { display:none; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { padding:4px 6px; border-bottom:1px solid var(--line); text-align:left; }
+  td:first-child { white-space:nowrap; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .scroll { max-height:340px; overflow:auto; }
+  .swatch { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; }
+  canvas { width:100%; display:block; background:#fff; border:1px solid var(--line);
+           border-radius:6px; margin-top:8px; }
+  ul.findings { padding-left:18px; margin:6px 0; }
+  ul.findings li { margin:4px 0; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); font-weight:600; }
+  .muted { color:var(--muted); font-size:13px; }
+  .tabs { display:flex; gap:6px; margin-bottom:8px; }
+  .tabs button { flex:1; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Belt drive acoustics</h1>
+  <small id="cfgLabel">loading config…</small>
+</header>
+<main>
+  <section>
+    <h2>Vehicle config</h2>
+    <div class="row">
+      <label class="btn secondary" for="cfgFile">Load config JSON</label>
+      <input type="file" id="cfgFile" accept=".json,application/json">
+      <button class="secondary" id="cfgReset">Use example</button>
+    </div>
+    <p class="muted">Make the JSON on your computer with <code>python -m belt_acoustics.export_web</code>.
+      It stays in this browser (local storage) and is never uploaded.</p>
+  </section>
+
+  <section>
+    <h2>Engine speed</h2>
+    <div class="row">
+      <input type="number" id="rpm" min="300" max="6000" step="10" value="700"> <label for="rpm">RPM</label>
+      <input type="range" id="rpmSlider" min="500" max="4000" step="10" value="700" aria-label="RPM">
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label for="comp">Component</label>
+      <select id="comp"></select>
+    </div>
+  </section>
+
+  <section>
+    <h2>Predicted frequencies</h2>
+    <div class="scroll"><table id="predTable"></table></div>
+    <p class="muted">Band = slip range. <b>~</b> approximate (rule-of-thumb or unverified bearing geometry),
+      <b>*</b> depends on a placeholder measurement.</p>
+  </section>
+
+  <section>
+    <div class="tabs">
+      <button id="tabFile">Analyze recording</button>
+      <button id="tabLive" class="secondary">Live mic</button>
+    </div>
+
+    <div id="paneFile">
+      <div class="row">
+        <label class="btn" for="wavFile">Choose WAV</label>
+        <input type="file" id="wavFile" accept=".wav,audio/*">
+        <span class="muted" id="wavName">Name files like <code>pspump_1500rpm_2026-12-07.wav</code>.</span>
+      </div>
+    </div>
+
+    <div id="paneLive" class="hidden">
+      <div class="row">
+        <button id="micStart">Start mic</button>
+        <button id="micRec" class="secondary" disabled>Record 15 s</button>
+        <label for="fmax">Top</label>
+        <select id="fmax"><option>500</option><option selected>2000</option><option>8000</option></select>
+        <label>Hz</label>
+      </div>
+      <p class="muted">Phone mic sealed into the stethoscope tube. Echo cancellation, noise suppression and auto-gain
+        are requested OFF. Lines show the selected component at the RPM above.</p>
+      <canvas id="liveCanvas" height="260"></canvas>
+      <div class="row" id="recOut" style="margin-top:8px"></div>
+    </div>
+
+    <div id="results" class="hidden">
+      <h2 style="margin-top:12px">Findings</h2>
+      <p class="muted" id="resMeta"></p>
+      <ul class="findings" id="findings"></ul>
+      <canvas id="cvLow" height="230"></canvas>
+      <canvas id="cvEnv" height="230"></canvas>
+      <canvas id="cvFull" height="200"></canvas>
+      <h2 style="margin-top:12px">Peaks</h2>
+      <div class="scroll"><table id="peakTable"></table></div>
+    </div>
+  </section>
+</main>
+<script src="physics.js"></script>
+<script src="analyze.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

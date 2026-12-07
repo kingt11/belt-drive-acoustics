@@ -1,0 +1,152 @@
+# belt-drive-acoustics
+
+Predict the frequencies each part of an engine's accessory belt drive *should* make at a
+given RPM, then compare them with recordings taken through a mechanic's stethoscope.
+
+There is no usable library of "known-good" accessory sounds, and absolute comparisons
+don't work anyway (probe placement, pressure and RPM all change the sound). So instead of
+matching against reference audio, this tool works from the physics:
+
+- **pulley ratios** → shaft speed of every pulley (with a belt-slip band)
+- **belt length** → belt-pass rate (a damaged rib ticks at this rate)
+- **bearing geometry** → outer/inner race, ball-spin and cage defect frequencies
+- **cylinder count** → engine firing frequency, used to *measure* the real RPM from the recording
+
+Then it marks which peaks in your recording line up with which part.
+
+## Contents
+
+| | |
+|---|---|
+| `belt_acoustics/calc.py` | RPM → table of predicted frequencies (Markdown or CSV) |
+| `belt_acoustics/analyze.py` | WAV → spectrogram, PSD, envelope spectrum, peak matching, findings, baseline comparison |
+| `web/` | Phone page: prediction table, WAV analysis, live-mic spectrogram + 15 s recorder |
+| `config/vehicle.example.yaml` | Generic example config (copy it to make yours) |
+| `config/bearings.yaml` | Bearing geometry catalog |
+
+## Setup
+
+```sh
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e '.[test]'
+cp config/vehicle.example.yaml config/vehicle.yaml   # your real numbers go here (gitignored)
+cp .env.example .env                                 # VEHICLE_LABEL etc. (gitignored)
+vim config/vehicle.yaml
+```
+
+### Keeping personal info out of git
+
+`config/vehicle.yaml`, `.env`, recordings, generated plots and reports are all gitignored.
+The vehicle name is read from `VEHICLE_LABEL` in `.env` and only shows up in local
+report titles. There's also a leak guard: put one regex per line (your name, VIN, email…)
+in `.private-patterns` (gitignored), then install the hook:
+
+```sh
+ln -sf ../../scripts/check_private.sh .git/hooks/pre-commit
+scripts/check_private.sh --all      # scan every tracked file + commit log
+```
+
+## Filling in the config
+
+Measure each pulley's diameter **at the belt contact surface** (where the ribs ride), with
+calipers or a tape. Get the belt length from the part number on the belt or receipt. Leave
+`placeholder: true` on any value you haven't measured yet: every predicted line that
+depends on it is tagged `*` in the output.
+
+Bearings, per pulley (a list, so front and rear can both go in):
+
+```yaml
+bearings:
+  - {name: front, designation: "6203"}                  # looked up in config/bearings.yaml
+  - {name: rear, n: 8, ball_dia_mm: 6.75, pitch_dia_mm: 28.5, verified: true}
+  - {name: shaft, n: 8}                                 # ball count only → rule of thumb, tagged ~
+```
+
+The part number of the alternator, pump or idler pulley usually leads to its bearing
+designation, which is often stamped on the bearing seal too. Ball counts vary by
+manufacturer: only `6203` in the catalog is checked against a manufacturer page. The
+others are typical values, tagged `~`, until you confirm them and set `verified: true`.
+
+## Quick start
+
+```sh
+python -m belt_acoustics.calc --rpm 700 1500 2500
+python -m belt_acoustics.calc --rpm 700 --component ps_pump --format csv
+
+python -m belt_acoustics.analyze recordings/pspump_1500rpm_2026-12-07.wav
+python -m belt_acoustics.analyze recordings/pspump_1500rpm_2027-03-01.wav \
+       --compare recordings/pspump_1500rpm_2026-12-07.wav
+
+python tests/synth.py recordings/      # demo WAVs (healthy / bearing defect / squeal) to try it on
+```
+
+`analyze` reads the component and RPM from the file name (`<component>_<rpm>rpm_<date>.wav`).
+It writes `<name>_analysis.png` and `<name>_report.md` next to the WAV.
+
+## Phone page
+
+`web/` is a static page with no build step. It's published with GitHub Pages
+(`.github/workflows/pages.yml`), and the mic needs HTTPS, which Pages provides. The page
+ships with the generic example config only. To use your own:
+
+```sh
+python -m belt_acoustics.export_web          # -> web/vehicle.json (gitignored)
+```
+
+Copy that file to the phone, then tap **Load config JSON**. It's kept in the browser's
+local storage, never uploaded. To try the page locally: `cd web && python3 -m http.server`.
+
+- **Analyze recording:** pick a WAV to get findings, PSD and envelope plots with the predicted bands, and a peak table.
+- **Live mic:** a scrolling spectrogram with ticks for the selected component's predicted lines. **Record 15 s** saves a WAV named for the component and RPM, and analyzes it right away.
+
+## Diagnose in this order
+
+1. **Water spray test** (engine running, while it squeaks): mist the ribbed side of the belt.
+   - Quieter for a moment → alignment or a glazed belt.
+   - Louder → slipping or low tension.
+2. **Belt off, spin each pulley by hand.** Good: smooth, slight resistance, stops quickly.
+   Bad: rough, gritty, noisy, or wobbles.
+3. **Stethoscope recordings + this tool**, to pin down which bearing, or to keep a baseline for later.
+
+## Recording protocol
+
+1. Engine **warm**, held at a steady RPM. Note the RPM for every clip (the tool also estimates it from the firing frequency).
+2. Probe on a **stationary** part only: center bolt, housing, mounting boss. Never on the belt or a spinning face. Keep hands, hair, sleeves and the stethoscope tube clear of the belt and fan.
+3. Phone mic sealed into the stethoscope earpiece tube (tape or a printed adapter).
+4. **Android:** use a recorder that can pick an *unprocessed/raw* audio source and save 48 kHz WAV (RecForge II, for example), or the phone page's own recorder. Normal voice recording applies noise suppression and auto-gain, which wipe out exactly the detail you want.
+5. 10–15 s per clip, same contact pressure each time. Each component at idle, about 1500 and about 2500 RPM.
+6. Name files `component_rpm_date.wav`, e.g. `pspump_1500rpm_2026-12-07.wav`.
+7. **Record a baseline set now**, while things seem fine, so later comparisons are against this engine, not a guess.
+
+## Reading the output
+
+| What you see | What it suggests |
+|---|---|
+| Envelope-spectrum peak on a component's BPFO/BPFI/BSF (and its 2x) that **moves with RPM** when you record at a second speed | That bearing is the suspect (outer race / inner race / ball) |
+| High-frequency "comb" of evenly spaced peaks | Repetitive impacts ringing the housing; the spacing is the impact rate |
+| Strong 2x/3x shaft rate on one component | Misalignment or looseness; strong 1x is imbalance |
+| Strong narrow tone above 1 kHz matching no rotating frequency, changing with load or moisture | Belt stick-slip squeal, not a bearing |
+| Smooth broadband noise, no flagged peaks | Healthy |
+
+Why the **envelope spectrum** matters: phone mics roll off below about 80–100 Hz, which is
+where shaft rates and many defect frequencies sit. A bearing defect also makes
+impacts that ring the housing at a few kHz, repeating at the defect rate. Band-passing that
+ringing (2–8 kHz by default) and taking its envelope brings the defect rate back out clearly.
+
+Line positions are only as good as the pulley measurements. Treat `*` (placeholder) and
+`~` (approximate) lines as rough until the config is measured.
+
+## Tests
+
+```sh
+pytest -q                     # physics, synthetic-signal analysis, JS parity, privacy guard
+node tests/test_parity.cjs    # web/physics.js vs tests/golden.json
+```
+
+If you change a formula in `physics.py`, port it to `web/physics.js` and regenerate the
+golden vectors: `python -m belt_acoustics.export_web --golden`.
+
+## Ideas for later
+
+- Anomaly detection trained on your own baseline recordings (autoencoder, as in the DCASE / MIMII machine-sound work) once there are enough clips.
+- Extend the config to wheel bearings, transmission input bearing and throwout bearing (clutch-pedal-dependent noise).
