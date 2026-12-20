@@ -3282,6 +3282,26 @@
         "n": 8
        }
       ]
+     },
+     "fan_pulley": {
+      "dia_mm": 118,
+      "placeholder": true,
+      "bearings": [
+       {
+        "name": "hub",
+        "n": 8
+       }
+      ]
+     },
+     "ac_pulley": {
+      "dia_mm": 126,
+      "placeholder": true,
+      "bearings": [
+       {
+        "name": "pulley",
+        "n": 8
+       }
+      ]
      }
     },
     "slip_band_pct": [
@@ -3296,6 +3316,142 @@
      "match_tolerance_pct": 2.0,
      "squeal_min_hz": 1000,
      "rpm_search_pct": 20
+    },
+    "layout": {
+     "belt": [
+      "crank",
+      "fan_pulley",
+      "alternator",
+      "ac_pulley",
+      "idler",
+      "ps_pump",
+      "water_pump"
+     ],
+     "parts": {
+      "crank": {
+       "x": 172,
+       "y": 222,
+       "r": 36,
+       "wrap": "cw",
+       "label": "Crank"
+      },
+      "fan_pulley": {
+       "x": 77,
+       "y": 122,
+       "r": 25,
+       "wrap": "ccw",
+       "label": "Fan pulley"
+      },
+      "alternator": {
+       "x": 36,
+       "y": 224,
+       "r": 14,
+       "wrap": "cw",
+       "label": "Alternator"
+      },
+      "ac_pulley": {
+       "x": 58,
+       "y": 47,
+       "r": 27,
+       "wrap": "cw",
+       "label": "A/C pulley (unused)",
+       "lx": 74,
+       "ly": 12
+      },
+      "idler": {
+       "x": 121,
+       "y": 69,
+       "r": 19,
+       "wrap": "ccw",
+       "label": "Idler",
+       "lx": 146,
+       "ly": 46
+      },
+      "ps_pump": {
+       "x": 292,
+       "y": 83,
+       "r": 30,
+       "wrap": "cw",
+       "label": "Power steering"
+      },
+      "water_pump": {
+       "x": 183,
+       "y": 132,
+       "r": 28,
+       "wrap": "ccw",
+       "label": "Water pump"
+      }
+     },
+     "fan": {
+      "part": "fan_pulley",
+      "r": 47
+     },
+     "probe": [
+      {
+       "n": 1,
+       "part": "ps_pump",
+       "x": 336,
+       "y": 58,
+       "title": "Power steering pump (main suspect)",
+       "text": "The pump <b>body just behind the pulley</b>, or a mounting bolt head that threads into the pump. <b>Not the reservoir</b>: it carries fluid noise. A whine that rises when you turn the wheel is the pump or its fluid, not a bearing."
+      },
+      {
+       "n": 2,
+       "part": "idler",
+       "x": 121,
+       "y": 69,
+       "title": "Idler pulley",
+       "text": "The <b>centre bolt head</b>. It doesn't turn and sits right on the bearing's inner race. Never touch the spinning pulley face."
+      },
+      {
+       "n": 3,
+       "part": "ac_pulley",
+       "x": 58,
+       "y": 47,
+       "title": "A/C pulley (unused)",
+       "text": "It spins all the time even with no A/C, so its bearing wears like an idler's. Probe the <b>centre</b> (the stationary hub or bolt), or its mounting bracket bolt."
+      },
+      {
+       "n": 4,
+       "part": "fan_pulley",
+       "x": 112,
+       "y": 150,
+       "title": "Fan pulley bearing",
+       "text": "The fan pulley has its own bearing in a bracket. Probe a <b>bracket bolt head</b> close to the hub, reached from the side. <b>Engine off</b> while you place the probe: it sits right behind the fan."
+      },
+      {
+       "n": 5,
+       "part": "water_pump",
+       "x": 228,
+       "y": 140,
+       "title": "Water pump (hard to reach)",
+       "text": "Best spot: a <b>pump-housing bolt head</b> near the shaft, with the probe's extension rod so your hand stays clear of the fan. If you can't reach one safely, skip it here and use the <b>belt-off spin test</b> below instead."
+      },
+      {
+       "n": 6,
+       "part": "alternator",
+       "x": 60,
+       "y": 206,
+       "title": "Alternator (hard to reach)",
+       "text": "Ideal: the front housing behind the pulley, or the centre of the rear housing. If those are buried, use the <b>pivot or adjuster bolt</b> that passes through the alternator's mounting ear: it is in direct contact with the housing. Otherwise use the <b>belt-off spin test</b> below."
+      },
+      {
+       "n": 7,
+       "part": "crank",
+       "x": 214,
+       "y": 186,
+       "title": "Crank (front seal area)",
+       "text": "The timing cover next to the crank seal, just above the damper. <b>Never the damper or its bolt</b>: they spin. Mostly a comparison point."
+      },
+      {
+       "n": 8,
+       "part": null,
+       "x": 330,
+       "y": 262,
+       "title": "Reference spot",
+       "text": "A bracket or head bolt with <b>no rotating part close by</b>. Listen here first: that's this engine's normal background."
+      }
+     ]
     }
    },
    "resolved": {
@@ -3361,6 +3517,30 @@
         "contact_deg": 0.0
        }
       ]
+     },
+     "fan_pulley": {
+      "dia_mm": 118,
+      "placeholder": true,
+      "bearings": [
+       {
+        "name": "hub",
+        "n": 8,
+        "verified": false,
+        "contact_deg": 0.0
+       }
+      ]
+     },
+     "ac_pulley": {
+      "dia_mm": 126,
+      "placeholder": true,
+      "bearings": [
+       {
+        "name": "pulley",
+        "n": 8,
+        "verified": false,
+        "contact_deg": 0.0
+       }
+      ]
      }
     },
     "slip_band_pct": [
@@ -3375,6 +3555,142 @@
      "match_tolerance_pct": 2.0,
      "squeal_min_hz": 1000,
      "rpm_search_pct": 20
+    },
+    "layout": {
+     "belt": [
+      "crank",
+      "fan_pulley",
+      "alternator",
+      "ac_pulley",
+      "idler",
+      "ps_pump",
+      "water_pump"
+     ],
+     "parts": {
+      "crank": {
+       "x": 172,
+       "y": 222,
+       "r": 36,
+       "wrap": "cw",
+       "label": "Crank"
+      },
+      "fan_pulley": {
+       "x": 77,
+       "y": 122,
+       "r": 25,
+       "wrap": "ccw",
+       "label": "Fan pulley"
+      },
+      "alternator": {
+       "x": 36,
+       "y": 224,
+       "r": 14,
+       "wrap": "cw",
+       "label": "Alternator"
+      },
+      "ac_pulley": {
+       "x": 58,
+       "y": 47,
+       "r": 27,
+       "wrap": "cw",
+       "label": "A/C pulley (unused)",
+       "lx": 74,
+       "ly": 12
+      },
+      "idler": {
+       "x": 121,
+       "y": 69,
+       "r": 19,
+       "wrap": "ccw",
+       "label": "Idler",
+       "lx": 146,
+       "ly": 46
+      },
+      "ps_pump": {
+       "x": 292,
+       "y": 83,
+       "r": 30,
+       "wrap": "cw",
+       "label": "Power steering"
+      },
+      "water_pump": {
+       "x": 183,
+       "y": 132,
+       "r": 28,
+       "wrap": "ccw",
+       "label": "Water pump"
+      }
+     },
+     "fan": {
+      "part": "fan_pulley",
+      "r": 47
+     },
+     "probe": [
+      {
+       "n": 1,
+       "part": "ps_pump",
+       "x": 336,
+       "y": 58,
+       "title": "Power steering pump (main suspect)",
+       "text": "The pump <b>body just behind the pulley</b>, or a mounting bolt head that threads into the pump. <b>Not the reservoir</b>: it carries fluid noise. A whine that rises when you turn the wheel is the pump or its fluid, not a bearing."
+      },
+      {
+       "n": 2,
+       "part": "idler",
+       "x": 121,
+       "y": 69,
+       "title": "Idler pulley",
+       "text": "The <b>centre bolt head</b>. It doesn't turn and sits right on the bearing's inner race. Never touch the spinning pulley face."
+      },
+      {
+       "n": 3,
+       "part": "ac_pulley",
+       "x": 58,
+       "y": 47,
+       "title": "A/C pulley (unused)",
+       "text": "It spins all the time even with no A/C, so its bearing wears like an idler's. Probe the <b>centre</b> (the stationary hub or bolt), or its mounting bracket bolt."
+      },
+      {
+       "n": 4,
+       "part": "fan_pulley",
+       "x": 112,
+       "y": 150,
+       "title": "Fan pulley bearing",
+       "text": "The fan pulley has its own bearing in a bracket. Probe a <b>bracket bolt head</b> close to the hub, reached from the side. <b>Engine off</b> while you place the probe: it sits right behind the fan."
+      },
+      {
+       "n": 5,
+       "part": "water_pump",
+       "x": 228,
+       "y": 140,
+       "title": "Water pump (hard to reach)",
+       "text": "Best spot: a <b>pump-housing bolt head</b> near the shaft, with the probe's extension rod so your hand stays clear of the fan. If you can't reach one safely, skip it here and use the <b>belt-off spin test</b> below instead."
+      },
+      {
+       "n": 6,
+       "part": "alternator",
+       "x": 60,
+       "y": 206,
+       "title": "Alternator (hard to reach)",
+       "text": "Ideal: the front housing behind the pulley, or the centre of the rear housing. If those are buried, use the <b>pivot or adjuster bolt</b> that passes through the alternator's mounting ear: it is in direct contact with the housing. Otherwise use the <b>belt-off spin test</b> below."
+      },
+      {
+       "n": 7,
+       "part": "crank",
+       "x": 214,
+       "y": 186,
+       "title": "Crank (front seal area)",
+       "text": "The timing cover next to the crank seal, just above the damper. <b>Never the damper or its bolt</b>: they spin. Mostly a comparison point."
+      },
+      {
+       "n": 8,
+       "part": null,
+       "x": 330,
+       "y": 262,
+       "title": "Reference spot",
+       "text": "A bracket or head bolt with <b>no rotating part close by</b>. Listen here first: that's this engine's normal background."
+      }
+     ]
     }
    }
   },

@@ -145,8 +145,7 @@
 
   <section id="probeCard">
     <h2>Where to probe</h2>
-    <p class="muted">Generic layout: real engines differ, so match by <b>part</b>, not by position.
-      Tap a red dot for that spot. Faded parts aren't in the current profile.</p>
+    <p class="muted" id="probeNote"></p>
     <svg id="probeSvg" viewBox="0 0 360 300" role="img" aria-label="Accessory drive probe points" style="width:100%;max-width:520px;display:block;margin:0 auto">
       <defs>
         <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -165,6 +164,7 @@
         <li>Have a helper hold the RPM steady (idle, ~1500, ~2500). Record 10–15 s per spot.</li>
         <li>Name each clip <code>component_rpm_date</code>, e.g. <code>alternator_1500rpm_2026-12-07</code>.</li>
         <li>Listen to the reference spot first: that's what "normal engine" sounds like on this engine.</li>
+        <li><b>Belt-off spin test</b> for spots you can't reach: engine off, key out, belt removed. Spin each pulley by hand and rock it. Roughness, grinding, a dry rattle or any wobble means that bearing is worn. Note the belt routing before you take it off.</li>
       </ul>
     </details>
     <details style="margin-top:6px"><summary><b>Safety</b></summary>

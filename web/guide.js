@@ -65,7 +65,7 @@
   }
 
   // ------------------------------------------------------------- probe guide
-  // Generic schematic (front view). Positions are illustrative only.
+  // Generic schematic (front view), used when the profile has no layout. Positions are illustrative only.
   const PARTS = [
     { key: "fan", x: 180, y: 118, r: 74, fan: true },
     { key: "water_pump", label: "Water pump", x: 180, y: 118, r: 34, match: /water|wp|coolant/ },
@@ -92,6 +92,8 @@
       text: "A bracket or head bolt with <b>no rotating part close by</b>. Listen here first: that's this engine's normal background. Anything you only hear at one part is the interesting bit." },
   ];
 
+  let currentDots = DOTS;
+
   function profileHas(part) {
     const cfg = App.getConfig();
     if (!cfg || !part) return true;
@@ -99,32 +101,102 @@
     return Object.entries(cfg.pulleys).some(([n, q]) => p.match.test(n) || (p.driver && q.driver));
   }
 
+  // A profile may carry its own front-view layout (pulley positions, belt order, probe
+  // spots); otherwise the generic schematic above is used.
+  function layoutOf(cfg) {
+    const L = cfg && cfg.layout;
+    if (!L || !L.parts || !Array.isArray(L.belt)) return null;
+    const parts = L.belt.map((k) => L.parts[k] && Object.assign({ key: k }, L.parts[k])).filter(Boolean);
+    return parts.length >= 2 ? { L, parts } : null;
+  }
+
+  // Common tangent from circle a to circle b for a belt leaving a and arriving at b, where each
+  // pulley's wrap ("cw"/"ccw", front view, SVG y-down) says which side of the belt it sits on.
+  function tangent(a, b) {
+    const side = (p) => (p.wrap === "ccw" ? -1 : 1);
+    const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy), phi = Math.atan2(dy, dx);
+    for (const ea of [1, -1]) for (const eb of [1, -1]) for (const pm of [1, -1]) {
+      const c = (eb * b.r - ea * a.r) / L;
+      if (Math.abs(c) > 1) continue;
+      const th = phi + pm * Math.acos(c), nx = Math.cos(th), ny = Math.sin(th);
+      const ta = { x: a.x - ea * a.r * nx, y: a.y - ea * a.r * ny };
+      const tb = { x: b.x - eb * b.r * nx, y: b.y - eb * b.r * ny };
+      const ux = tb.x - ta.x, uy = tb.y - ta.y;
+      const cross = (p, t) => Math.sign(ux * (p.y - t.y) - uy * (p.x - t.x));
+      if (cross(a, ta) === side(a) && cross(b, tb) === side(b)) return [ta, tb];
+    }
+    return [{ x: a.x, y: a.y }, { x: b.x, y: b.y }];
+  }
+
+  function beltPath(parts) {
+    const n = parts.length, segs = parts.map((p, i) => tangent(p, parts[(i + 1) % n]));
+    let d = `M${segs[0][0].x.toFixed(1)},${segs[0][0].y.toFixed(1)}`;
+    for (let i = 0; i < n; i++) {
+      const [, arrive] = segs[i], [leave] = segs[(i + 1) % n], p = parts[(i + 1) % n];
+      d += ` L${arrive.x.toFixed(1)},${arrive.y.toFixed(1)}`;
+      const a0 = Math.atan2(arrive.y - p.y, arrive.x - p.x), a1 = Math.atan2(leave.y - p.y, leave.x - p.x);
+      const cw = p.wrap !== "ccw", tau = 2 * Math.PI;
+      const sweep = (((cw ? a1 - a0 : a0 - a1) % tau) + tau) % tau;
+      d += ` A${p.r},${p.r} 0 ${sweep > Math.PI ? 1 : 0} ${cw ? 1 : 0} ${leave.x.toFixed(1)},${leave.y.toFixed(1)}`;
+    }
+    return { d: d + " Z", segs };
+  }
+
   function renderProbe() {
     const g = $("probeParts"), d = $("probeDots");
     const ns = "http://www.w3.org/2000/svg";
     const el = (tag, attrs, parent) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
     g.innerHTML = ""; d.innerHTML = "";
-    // belt: a simple loop through the pulleys (schematic, not real routing)
-    const order = ["crank", "alternator", "idler", "water_pump", "ps_pump", "tensioner"].map((k) => PARTS.find((p) => p.key === k));
-    el("polygon", { points: order.map((p) => `${p.x},${p.y}`).join(" "), fill: "none", stroke: "#333", "stroke-width": 7, "stroke-linejoin": "round", opacity: 0.18 }, g);
-    for (const p of PARTS) {
-      if (p.fan) {
-        el("circle", { cx: p.x, cy: p.y, r: p.r, fill: "url(#hatch)", stroke: "#d62728", "stroke-dasharray": "4 3", "stroke-width": 1 }, g);
-        el("text", { x: p.x, y: p.y - p.r - 4, "text-anchor": "middle", "font-size": 10, fill: "#b42318" }, g).textContent = "FAN: danger zone";
-        continue;
+    const lay = layoutOf(App.getConfig());
+    $("probeNote").innerHTML = lay
+      ? "This profile's own layout, traced from its belt-routing diagram (positions not to scale). Arrows show belt travel; grey pulleys run on the belt's smooth back side. Tap a red dot for that spot."
+      : "Generic layout: real engines differ, so match by <b>part</b>, not by position. Tap a red dot for that spot. Faded parts aren't in the current profile.";
+    const dots = lay ? (lay.L.probe || []) : DOTS;
+    if (lay) {
+      const fan = lay.L.fan && lay.L.parts[lay.L.fan.part];
+      if (fan) {
+        el("circle", { cx: fan.x, cy: fan.y, r: lay.L.fan.r, fill: "url(#hatch)", stroke: "#d62728", "stroke-dasharray": "4 3", "stroke-width": 1 }, g);
       }
-      const has = profileHas(p.key);
-      const grp = el("g", { class: has ? "" : "faded" }, g);
-      el("circle", { cx: p.x, cy: p.y, r: p.r, fill: "#fff", stroke: "#1d1d1f", "stroke-width": 2 }, grp);
-      el("circle", { cx: p.x, cy: p.y, r: Math.max(3, p.r * 0.18), fill: "#1d1d1f" }, grp);
-      const ty = p.key === "crank" ? p.y + p.r + 13 : p.y + p.r + 12;
-      el("text", { x: p.x, y: ty, "text-anchor": "middle", "font-size": 11, fill: "#1d1d1f" }, grp).textContent = p.label;
-    }
-    if (PARTS.find((p) => p.key === "tensioner")) {
+      const belt = beltPath(lay.parts);
+      el("path", { d: belt.d, fill: "none", stroke: "#333", "stroke-width": 5, "stroke-linejoin": "round", opacity: 0.35 }, g);
+      for (const [a, b] of belt.segs) {               // direction arrows mid-span
+        const len = Math.hypot(b.x - a.x, b.y - a.y);
+        if (len < 30) continue;
+        const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        const pts = [[mx + ux * 6, my + uy * 6], [mx - ux * 4 - uy * 5, my - uy * 4 + ux * 5], [mx - ux * 4 + uy * 5, my - uy * 4 - ux * 5]];
+        el("polygon", { points: pts.map((q) => q.join(",")).join(" "), fill: "#333", opacity: 0.6 }, g);
+      }
+      for (const p of lay.parts) {
+        const back = p.wrap === "ccw";
+        el("circle", { cx: p.x, cy: p.y, r: p.r, fill: back ? "#e9e9ec" : "#fff", stroke: "#1d1d1f", "stroke-width": 2 }, g);
+        el("circle", { cx: p.x, cy: p.y, r: Math.max(3, p.r * 0.15), fill: "#1d1d1f" }, g);
+        const t = el("text", { x: p.lx ?? p.x, y: p.ly ?? p.y + p.r + 12, "text-anchor": "middle", "font-size": 10.5, fill: "#1d1d1f" }, g);
+        t.textContent = p.label || p.key;
+      }
+      if (fan) {
+        el("text", { x: fan.x, y: fan.y + lay.L.fan.r + 12, "text-anchor": "middle", "font-size": 10, fill: "#b42318" }, g).textContent = "FAN: danger zone";
+      }
+    } else {
+      // belt: a simple loop through the pulleys (schematic, not real routing)
+      const order = ["crank", "alternator", "idler", "water_pump", "ps_pump", "tensioner"].map((k) => PARTS.find((p) => p.key === k));
+      el("polygon", { points: order.map((p) => `${p.x},${p.y}`).join(" "), fill: "none", stroke: "#333", "stroke-width": 7, "stroke-linejoin": "round", opacity: 0.18 }, g);
+      for (const p of PARTS) {
+        if (p.fan) {
+          el("circle", { cx: p.x, cy: p.y, r: p.r, fill: "url(#hatch)", stroke: "#d62728", "stroke-dasharray": "4 3", "stroke-width": 1 }, g);
+          el("text", { x: p.x, y: p.y - p.r - 4, "text-anchor": "middle", "font-size": 10, fill: "#b42318" }, g).textContent = "FAN: danger zone";
+          continue;
+        }
+        const has = profileHas(p.key);
+        const grp = el("g", { class: has ? "" : "faded" }, g);
+        el("circle", { cx: p.x, cy: p.y, r: p.r, fill: "#fff", stroke: "#1d1d1f", "stroke-width": 2 }, grp);
+        el("circle", { cx: p.x, cy: p.y, r: Math.max(3, p.r * 0.18), fill: "#1d1d1f" }, grp);
+        const ty = p.key === "crank" ? p.y + p.r + 13 : p.y + p.r + 12;
+        el("text", { x: p.x, y: ty, "text-anchor": "middle", "font-size": 11, fill: "#1d1d1f" }, grp).textContent = p.label;
+      }
       el("line", { x1: 286, y1: 210, x2: 262, y2: 236, stroke: "#1d1d1f", "stroke-width": 4, "stroke-linecap": "round" }, g);
     }
-    for (const dot of DOTS) {
-      const has = profileHas(dot.part);
+    for (const dot of dots) {
+      const has = lay ? true : profileHas(dot.part);
       const grp = el("g", { class: "dot" + (has ? "" : " faded"), tabindex: 0, role: "button", "aria-label": dot.title }, d);
       el("circle", { cx: dot.x, cy: dot.y, r: 10, fill: "#d62728", stroke: "#fff", "stroke-width": 2 }, grp);
       el("text", { x: dot.x, y: dot.y + 4, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#fff" }, grp).textContent = dot.n;
@@ -133,9 +205,14 @@
       grp.addEventListener("click", show);
       grp.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") show(); });
     }
-    if (!$("probeInfo").dataset.shown) {
-      $("probeInfo").innerHTML = "<b>Tap a numbered dot.</b> Rule of thumb: probe the <b>stationary</b> metal closest to each bearing (a housing or a bolt that threads into it), and start at spot 7 to learn the engine's normal sound.";
+    const ref = dots.find((x) => !x.part);
+    if (!$("probeInfo").dataset.shown || $("probeInfo").dataset.mode !== (lay ? "layout" : "generic")) {
+      delete $("probeInfo").dataset.shown;
+      $("probeInfo").dataset.mode = lay ? "layout" : "generic";
+      $("probeInfo").innerHTML = "<b>Tap a numbered dot.</b> Rule of thumb: probe the <b>stationary</b> metal closest to each bearing (a housing or a bolt that threads into it)" +
+        (ref ? `, and start at spot ${ref.n} to learn the engine's normal sound.` : ".");
     }
+    currentDots = dots;
   }
 
   function showDot(dot, has) {
@@ -145,6 +222,6 @@
 
   App.onConfigChange.push(() => { renderHow(); renderProbe(); });
   for (const id of ["rpm", "rpmSlider"]) $(id).addEventListener("input", renderHow);
-  window.BeltGuide = { showDot: (n) => { const d = DOTS.find((x) => x.n === n); showDot(d, profileHas(d.part)); } };
+  window.BeltGuide = { showDot: (n) => { const d = currentDots.find((x) => x.n === n); if (d) showDot(d, profileHas(d.part)); } };
   if (App.getConfig()) { renderHow(); renderProbe(); }
 })();
