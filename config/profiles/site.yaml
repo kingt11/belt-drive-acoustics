@@ -12,8 +12,7 @@ engine:
   strokes: 4
 
 belt:
-  length_mm: 2000          # TODO: part number on belt / receipt
-  placeholder: true
+  length_mm: 2603.5        # 102.5 in, the belt's rated length (owner-supplied)
 
 pulleys:
   crank:

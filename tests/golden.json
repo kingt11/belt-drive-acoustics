@@ -3234,8 +3234,7 @@
      "strokes": 4
     },
     "belt": {
-     "length_mm": 2000,
-     "placeholder": true
+     "length_mm": 2603.5
     },
     "pulleys": {
      "crank": {
@@ -3460,8 +3459,7 @@
      "strokes": 4
     },
     "belt": {
-     "length_mm": 2000,
-     "placeholder": true
+     "length_mm": 2603.5
     },
     "pulleys": {
      "crank": {
