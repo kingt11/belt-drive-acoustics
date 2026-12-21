@@ -263,6 +263,7 @@
         <button data-pane="wf" class="secondary">Waterfall</button>
         <button data-pane="hist" class="secondary">History</button>
         <button data-pane="sess" class="secondary">Session</button>
+        <button data-pane="cal" class="secondary">Calibrate</button>
       </div>
 
       <div class="advPane" id="pane-spec">
@@ -303,6 +304,17 @@
           group's <code>reference_&lt;rpm&gt;rpm_&lt;date&gt;</code> clip. Levels are dB above each clip's own background;
           <b>local</b> means at least 6 dB stronger than at the reference, smaller differences are treated as noise.</p>
         <div id="sessBody"></div>
+      </div>
+
+      <div class="advPane hidden" id="pane-cal">
+        <p class="muted">Checks the pulley sizes against your recordings. Each pulley's lines come from crank speed ×
+          (crank size ÷ pulley size); the crank speed is measured from the firing frequency, so any error is in the
+          sizes. For each pulley it finds the size whose shaft rate (1×–4×) best matches the peaks in the clips
+          probed at that pulley. <b>Confident</b> needs clips at two or more speeds (idle, ~1500, ~2500 RPM) that each
+          show at least two harmonics. Nothing is changed: you decide whether to use a suggestion.</p>
+        <div class="row"><button id="calRun">Calibrate from all clips</button></div>
+        <div class="scroll"><table id="calTable"></table></div>
+        <ul class="findings" id="calNotes"></ul>
       </div>
 
       <div class="advPane hidden" id="pane-hist">

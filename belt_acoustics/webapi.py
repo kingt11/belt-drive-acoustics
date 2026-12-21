@@ -16,6 +16,7 @@ import math
 import numpy as np
 
 from . import analyze as an
+from . import calibrate as cal
 from .physics import predict
 
 VARIATION_DB = 6.0          # changes smaller than this are normal clip-to-clip variation
@@ -168,6 +169,19 @@ def session(clip_ids: list) -> dict:
                   for c, r in zip(ids, results)],
         "summary": an.session_summary(results, metas, _meta[ids[0]]["cfg"], names=names),
     }
+    return _j(out)
+
+
+# ------------------------------------------------------------------ calibrate
+
+def calibrate(clip_ids: list) -> dict:
+    """Fit effective pulley sizes from the clips (see calibrate.py); suggestions only."""
+    ids = [c for c in clip_ids if c in _clips]
+    if not ids:
+        return _j({"pulleys": [], "skipped_untrusted_rpm": [], "markdown": ""})
+    out = cal.calibrate([_clips[c] for c in ids], _meta[ids[0]]["cfg"],
+                        names=[_meta[c]["name"] for c in ids])
+    out["markdown"] = cal.report_md(out)
     return _j(out)
 
 

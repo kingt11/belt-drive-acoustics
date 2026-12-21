@@ -116,6 +116,16 @@ const fs = require("fs");
     await page.screenshot({ path: path.join(shots, "adv-session.png"), fullPage: false });
   }
 
+  // Calibrate: runs in Python and fills the table (the demo clips have no shaft tones,
+  // so the honest answer for the alternator is "no evidence" or "tentative", never a crash)
+  await page.click('#adv .tabs button[data-pane="cal"]');
+  await page.click("#calRun");
+  await page.waitForFunction(() => /alternator|failed/.test(document.querySelector("#calTable").textContent), null, { timeout: 120000 });
+  const calT = await page.textContent("#calTable");
+  if (/failed/.test(calT) || !/not recorded/.test(calT)) fail("calibrate table: " + calT.slice(0, 200));
+  else step("calibrate: table filled");
+  if (shots) await page.screenshot({ path: path.join(shots, "adv-calibrate.png"), fullPage: false });
+
   const ver = await page.textContent("#version");
   step("footer: " + ver);
   if (errors.length) fail("console errors: " + errors.join(" | "));

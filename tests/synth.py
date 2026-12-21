@@ -18,7 +18,7 @@ FS = 48000
 
 
 def make(cfg, rpm_true, dur=12.0, fs=FS, defect_hz=None, squeal_hz=None,
-         resonance_hz=4000.0, noise=0.05, seed=0, squeal_amp=0.3, defect_amp=0.6):
+         resonance_hz=4000.0, noise=0.05, seed=0, squeal_amp=0.3, defect_amp=0.6, tones=()):
     rng = np.random.default_rng(seed)
     n = int(dur * fs)
     t = np.arange(n) / fs
@@ -38,6 +38,9 @@ def make(cfg, rpm_true, dur=12.0, fs=FS, defect_hz=None, squeal_hz=None,
         tau = np.arange(int(0.004 * fs)) / fs
         ring = np.exp(-tau / 0.0006) * np.sin(2 * np.pi * resonance_hz * tau)
         x += defect_amp * np.convolve(imp, ring)[:n]
+
+    for hz, amp in tones:        # extra steady tones, e.g. a pulley's shaft harmonics
+        x += amp * np.sin(2 * np.pi * hz * t + hz)
 
     if squeal_hz:
         x += squeal_amp * np.sin(2 * np.pi * squeal_hz * t) * (1 + 0.2 * np.sin(2 * np.pi * 3 * t))

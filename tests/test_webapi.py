@@ -111,3 +111,25 @@ def test_session_pairs_by_display_name(tmp_path, cfg):
     assert all(c["reference"] is None for c in out["clips"])
     for i, _ in ids:
         webapi.forget(i)
+
+
+def test_calibrate_uses_display_names(tmp_path, cfg):
+    from belt_acoustics.physics import crank_hz
+
+    q = 165 / (135 * 0.95)
+    ids = []
+    for k, rpm in enumerate((800, 1500, 2500)):
+        name = f"pspump_{rpm}rpm_2026-12-22.wav"
+        tmp = tmp_path / f"cal{k}.wav"
+        write(tmp, make(cfg, rpm, tones=[(h * q * crank_hz(rpm), a) for h, a in
+                                         ((1, 0.03), (2, 0.02), (3, 0.015))], seed=50 + k))
+        webapi.analyze_clip(f"k{k}", str(tmp), json.dumps(cfg), rpm=rpm, component="pspump", name=name)
+        ids.append(f"k{k}")
+    out = webapi.calibrate(ids)
+    json.dumps(out)
+    ps = next(p for p in out["pulleys"] if p["component"] == "ps_pump")
+    assert ps["verdict"] == "confident"
+    assert {e["clip"] for e in ps["clips"]} == {f"pspump_{r}rpm_2026-12-22.wav" for r in (800, 1500, 2500)}
+    assert "ps_pump" in out["markdown"]
+    for i in ids:
+        webapi.forget(i)

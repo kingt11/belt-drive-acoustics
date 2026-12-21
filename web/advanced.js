@@ -197,6 +197,28 @@
       }, PCFG);
     }
   }
+  // ---------------------------------------------------------------- calibrate
+  $("calRun").addEventListener("click", async () => {
+    const ok = clips.filter((c) => c.data);
+    if (!ok.length) return alert("Add clips first: each pulley at two or more RPMs.");
+    $("calTable").innerHTML = "<tr><td class='muted'>fitting…</td></tr>"; $("calNotes").innerHTML = "";
+    try {
+      const r = await Py.call("calibrate", { clip_ids: ok.map((c) => c.id) });
+      const cls = { confident: "ok", tentative: "warn", "no evidence": "muted", "not recorded": "muted" };
+      $("calTable").innerHTML = `<tr><th>pulley</th><th>config mm</th><th>fits like mm</th><th>change</th><th>verdict</th><th>evidence</th></tr>` +
+        r.pulleys.map((p) => `<tr><td>${esc(p.component)}</td><td class="num">${p.current_dia_mm}</td>
+          <td class="num">${p.suggested_dia_mm ?? "–"}</td><td class="num">${p.change_pct == null ? "–" : (p.change_pct >= 0 ? "+" : "") + p.change_pct.toFixed(1) + " %"}</td>
+          <td class="${cls[p.verdict] || ""}">${esc(p.verdict)}</td>
+          <td>${p.harmonics_found} peaks, ${p.speeds_with_evidence} speed(s)</td></tr>`).join("");
+      const notes = r.pulleys.filter((p) => p.verdict !== "not recorded").flatMap((p) => p.notes.map((n) => `<b>${esc(p.component)}:</b> ${esc(n)}`));
+      if (r.skipped_untrusted_rpm.length) notes.push("Not used (RPM not confirmed from the firing frequency): " + esc(r.skipped_untrusted_rpm.join(", ")));
+      notes.push("Sizes are effective sizes relative to the configured crank size (pitch line and average slip included). Use a confident one in “Edit my vehicle”, or send it on to update the site profile.");
+      $("calNotes").innerHTML = notes.map((n) => `<li>${n}</li>`).join("");
+    } catch (e) {
+      $("calTable").innerHTML = `<tr><td>Calibration failed: ${esc(e.message)}</td></tr>`;
+    }
+  });
+
   $("specClip").addEventListener("change", renderSpectrum);
   $("specLog").addEventListener("change", renderSpectrum);
   App.onConfigChange.push(() => { if (clips.length) renderSpectrum(); });

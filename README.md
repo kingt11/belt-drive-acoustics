@@ -119,6 +119,32 @@ clips it also writes `session_report.md`, ranking the spots by how loud each squ
 `--reference REF.wav` forces one reference. A `-cold` / `-warm` tag after the part name
 (`pspump-cold_1500rpm_...`) keeps cold and warm sessions apart.
 
+### Checking the predictions against your engine
+
+The predicted lines are only as good as the config. The engine speed checks itself (the
+analyzer measures RPM from the firing frequency; compare it with your tach), but every pulley
+line also depends on crank size ÷ pulley size, and calipered sizes miss the belt's pitch line
+by 1–3 mm. Bearing lines stay approximate (`~`) until the bearing part numbers are known.
+
+`calibrate` fits each pulley's *effective* size from real recordings:
+
+```sh
+python -m belt_acoustics.calibrate recordings/*_2026-12-22.wav
+```
+
+For every pulley with clips probed at it, it searches sizes within ±20 % for the one whose
+shaft rate (1×–4×, plus the alternator's charging whine at 36×) best matches the peaks.
+A fit is **confident** only when clips at two or more speeds each show at least two of
+those harmonics; harmonics on top of engine orders are skipped. It writes
+`calibration_report.md` with a YAML snippet for confident fits and changes nothing itself.
+Advanced mode has the same check under **Calibrate**.
+
+The tests run it on synthetic engines whose true pulley is 5 % off the config: it recovers
+the size to within 1 %, and it refuses a confident fit from noise, a fixed tone, a
+neighbouring pulley's lines or a single speed. Synthetic tests only show the logic is
+sound; whether real recordings show clear shaft lines is something only a real session can
+answer.
+
 ## Phone page
 
 `web/` is a static page with no build step, live at
