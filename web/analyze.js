@@ -14,6 +14,10 @@
   const BEARING_STRONG_DB = 10.0;
   const COMB_MIN_SPACING_HZ = 20.0;
   const ENV_MAX_HZ = 1000.0;
+  const LOCAL_DB = 6.0;          // see analyze.py: reference comparison thresholds
+  const SHARED_DB = 3.0;
+  const REF_RPM_TOL = 0.15;
+  const REFERENCE_NAMES = ["reference", "ref"];
 
   // ------------------------------------------------------------------ WAV I/O
   function parseWav(buf) {
@@ -256,7 +260,17 @@
   const FNAME_RE = /^([A-Za-z0-9_-]+?)_(\d+(?:\.\d+)?)rpm/i;
   function parseName(name) {
     const m = FNAME_RE.exec(name.replace(/\.[^.]+$/, ""));
-    return m ? { component: m[1].toLowerCase(), rpm: parseFloat(m[2]) } : {};
+    return m ? { component: m[1].toLowerCase().replace(/[-_](cold|warm|hot)$/, ""), rpm: parseFloat(m[2]) } : {};
+  }
+  const isReference = (c) => !!c && REFERENCE_NAMES.includes(c.toLowerCase().replace(/[^a-z0-9]/g, ""));
+  function clipMeta(name) {
+    const stem = name.replace(/\.[^.]+$/, "");
+    const out = Object.assign({}, parseName(name));
+    const c = /(?:^|[-_])(cold|warm|hot)(?=$|[-_])/i.exec(stem), d = /\d{4}-\d{2}-\d{2}/.exec(stem);
+    out.condition = c ? c[1].toLowerCase() : null;
+    out.date = d ? d[0] : null;
+    out.is_reference = isReference(out.component);
+    return out;
   }
   function normalizeComponent(name, cfg) {
     if (!name) return null;
@@ -297,19 +311,128 @@
     });
 
     const res = { fs, duration_s: x.length / fs, component: normalizeComponent(component, cfg),
-                  rpm: rinfo, lines, psd: { f, p }, env: es, psdPeaks, envPeaks };
+                  rpm: rinfo, lines, psd: { f, p }, env: es, psdPeaks, envPeaks,
+                  psdRel: rel, envRel: es ? whitenDb(es.p).rel : null, reference: null, flags: [] };
     res.findings = interpret(res, cfg);
     return res;
   }
 
+  // ---------------------------------------------------------------- reference
+  // Port of the reference comparison in analyze.py (level_at, apply_reference, pairing,
+  // session summary): levels are dB above each clip's own background.
+  function levelAt(res, kind, hz) {
+    const s = kind === "psd" ? { f: res.psd.f, rel: res.psdRel } : res.env ? { f: res.env.f, rel: res.envRel } : null;
+    if (!s || !s.rel) return null;
+    const w = Math.max(2 * (s.f[1] - s.f[0]), 0.01 * hz);
+    let m = -Infinity;
+    for (let i = 0; i < s.f.length; i++) if (s.f[i] >= hz - w && s.f[i] <= hz + w) m = Math.max(m, s.rel[i]);
+    return m === -Infinity ? null : Math.max(m, 0);
+  }
+  const verdict = (d) => (d >= LOCAL_DB ? "local" : d <= SHARED_DB ? "shared" : "unclear");
+
+  function clearReference(res, cfg) {
+    for (const pk of res.psdPeaks.concat(res.envPeaks)) { delete pk.ref_db; delete pk.ref_delta_db; delete pk.ref_verdict; }
+    res.reference = null;
+    res.findings = interpret(res, cfg);
+  }
+
+  function applyReference(res, ref, refName, cfg) {
+    clearReference(res, cfg);
+    const ratio = ref.rpm.rpm_used / res.rpm.rpm_used;
+    for (const [kind, peaks] of [["psd", res.psdPeaks], ["env", res.envPeaks]]) {
+      for (const pk of peaks) {
+        const rotating = kind === "env" || pk.matches.length > 0;
+        const lvl = levelAt(ref, kind, rotating ? pk.hz * ratio : pk.hz);
+        if (lvl === null) continue;
+        pk.ref_db = lvl; pk.ref_delta_db = pk.prom_db - lvl; pk.ref_verdict = verdict(pk.ref_delta_db);
+      }
+    }
+    res.reference = { name: refName, rpm: ref.rpm.rpm_used, rpm_ratio: ratio };
+    res.findings = interpret(res, cfg);
+  }
+
+  function pairReferences(metas) {
+    const refs = metas.map((m, i) => i).filter((i) => metas[i].is_reference && metas[i].rpm);
+    const out = new Map();
+    metas.forEach((m, i) => {
+      if (m.is_reference || !m.rpm) return;
+      const c = refs.filter((j) => metas[j].date === m.date && metas[j].condition === m.condition &&
+                                   Math.abs(metas[j].rpm - m.rpm) <= REF_RPM_TOL * m.rpm);
+      if (c.length) out.set(i, c.reduce((a, b) => (Math.abs(metas[b].rpm - m.rpm) < Math.abs(metas[a].rpm - m.rpm) ? b : a)));
+    });
+    return out;
+  }
+
+  function refNote(v, d) {
+    if (!v) return "";
+    if (v === "local") return ` [LOCAL: ${d.toFixed(0)} dB stronger here than at the reference]`;
+    if (v === "shared") return " [SHARED: about as strong at the reference spot, so it is engine-wide or carried from another part]";
+    return ` [UNCLEAR: ${d.toFixed(0)} dB stronger here than at the reference]`;
+  }
+
+  const isSqueal = (pk, cfg) => pk.hz >= cfg.analysis.squeal_min_hz && pk.prom_db >= SQUEAL_MIN_DB && !pk.matches.length && !pk.comb;
+
+  // clips: [{name, res, meta}] -> same shape as analyze.session_summary
+  function sessionSummary(clips, cfg) {
+    const order = clips.map((c, i) => i).sort((a, b) => {
+      const ka = [clips[a].meta.date || "", clips[a].meta.condition || ""], kb = [clips[b].meta.date || "", clips[b].meta.condition || ""];
+      return ka[0].localeCompare(kb[0]) || ka[1].localeCompare(kb[1]) || clips[a].res.rpm.stated_rpm - clips[b].res.rpm.stated_rpm;
+    });
+    const groups = [];
+    for (const i of order) {
+      const m = clips[i].meta, r = clips[i].res, g = groups[groups.length - 1];
+      if (g && g.date === m.date && g.condition === m.condition && Math.abs(r.rpm.stated_rpm - g.rpm) <= REF_RPM_TOL * g.rpm) g.idx.push(i);
+      else groups.push({ date: m.date, condition: m.condition, rpm: r.rpm.stated_rpm, idx: [i] });
+    }
+    return { local_db: LOCAL_DB, shared_db: SHARED_DB, groups: groups.map((g) => {
+      const refs = g.idx.filter((i) => clips[i].meta.is_reference);
+      const tones = [];
+      for (const i of g.idx) for (const pk of clips[i].res.psdPeaks)
+        if (isSqueal(pk, cfg) && !tones.some((t) => Math.abs(pk.hz - t) <= 0.015 * t)) tones.push(pk.hz);
+      const toneRows = tones.sort((a, b) => a - b).map((hz) => {
+        const levels = g.idx.map((i) => ({ clip: clips[i].name, component: clips[i].res.component,
+          reference: refs.includes(i), db: levelAt(clips[i].res, "psd", hz) || 0 })).sort((a, b) => b.db - a.db);
+        const margin = levels.length > 1 ? levels[0].db - levels[1].db : null, top = levels[0];
+        let text;
+        if (margin === null) text = "Only one clip in this session: record the other spots to compare.";
+        else if (top.reference) text = "Loudest at the reference spot: the source is probably none of the parts recorded here. Try the other spots, or check the belt itself.";
+        else if (margin >= LOCAL_DB) text = `Loudest at ${top.component}, ${margin.toFixed(0)} dB above the next spot: start there.`;
+        else text = `About as loud at ${levels.filter((d) => top.db - d.db < LOCAL_DB).map((d) => d.component || d.clip).join(", ")}: these clips can't single out one spot. Re-record those spots with the same probe pressure, or try the water-spray test.`;
+        return { hz, levels, margin_db: margin, text };
+      });
+      const notes = [];
+      if (!refs.length) notes.push("No reference clip in this session, so peaks can't be split into local and engine-wide. Record reference_<rpm>rpm_<date>.wav at the start.");
+      else if (refs.length > 1) notes.push(`${refs.length} reference clips: if their levels below differ a lot, the engine changed during the session (warming up, idle speed).`);
+      return { date: g.date, condition: g.condition, rpm: g.rpm, tones: toneRows, notes,
+        clips: g.idx.map((i) => ({ clip: clips[i].name, component: clips[i].res.component, rpm: clips[i].res.rpm.rpm_used,
+          reference: refs.includes(i), paired_with: clips[i].res.reference ? clips[i].res.reference.name : null, flags: clips[i].res.flags })) };
+    }) };
+  }
+
+  // Analyze a set of clips [{name, x, fs, rpm?, component?}], pair references, summarize.
+  function analyzeSession(items, cfg) {
+    const clips = items.map((it) => {
+      const meta = clipMeta(it.name);
+      const res = analyze(it.x, it.fs, cfg, it.rpm || meta.rpm, it.component || meta.component);
+      meta.is_reference = isReference(res.component);
+      return { name: it.name, meta, res };
+    });
+    for (const [i, j] of pairReferences(clips.map((c) => c.meta))) applyReference(clips[i].res, clips[j].res, clips[j].name, cfg);
+    return { clips, summary: sessionSummary(clips, cfg) };
+  }
+
   function interpret(res, cfg) {
     const out = [], r = res.rpm;
+    res.flags = [];
     if (r.trusted) {
       const d = 100 * (r.estimated_rpm - r.stated_rpm) / r.stated_rpm;
       out.push({ level: "info", text: `RPM from firing frequency: ${r.estimated_rpm.toFixed(0)} (stated ${r.stated_rpm.toFixed(0)}, ${d >= 0 ? "+" : ""}${d.toFixed(1)} %). Lines use the estimate.` });
     } else {
       out.push({ level: "warn", text: `Could not confirm RPM from the firing frequency; using stated ${r.stated_rpm.toFixed(0)} RPM. Lines may be off by a few %.` });
     }
+    if (res.reference) out.push({ level: "info", text: `Compared with reference clip ${res.reference.name} (${res.reference.rpm.toFixed(0)} RPM): LOCAL = at least ${LOCAL_DB} dB stronger here than at the reference, SHARED = about as strong there.` });
+    else if (isReference(res.component)) out.push({ level: "info", text: "This is a reference clip: clips from the same session are compared with it." });
+    else out.push({ level: "info", text: "No reference clip paired. Record reference_<rpm>rpm_<date>.wav in the same session to tell sounds local to this part from engine-wide ones." });
 
     const hits = new Map();
     for (const pk of res.envPeaks) {
@@ -322,15 +445,17 @@
     const strong = [], weak = [];
     for (const [key, hs] of hits) {
       const [comp, bearing, kind] = key.split("|");
-      const best = Math.max(...hs.map((h) => h[0].prom_db));
+      const topPk = hs.reduce((a, b) => (b[0].prom_db > a[0].prom_db ? b : a))[0], best = topPk.prom_db;
       const desc = hs.sort((a, b) => a[0].hz - b[0].hz)
         .map(([pk, ln]) => `${pk.hz.toFixed(1)} Hz (${ln.label.split(" ").slice(1).join(" ")}, ${pk.prom_db.toFixed(0)} dB)`).join(", ");
       const fl = (hs[0][1].approx ? "~" : "") + (hs[0][1].placeholder ? "*" : "");
-      (best >= BEARING_STRONG_DB ? strong : weak).push({ best, comp, text: `${comp} ${bearing} ${kind}${fl ? " " + fl : ""}: ${desc}` });
+      (best >= BEARING_STRONG_DB ? strong : weak).push({ best, comp, bearing, kind, pk: topPk, text: `${comp} ${bearing} ${kind}${fl ? " " + fl : ""}: ${desc}` });
     }
     strong.sort((a, b) => b.best - a.best).forEach((s) => {
       const focus = res.component && s.comp === res.component ? " (probed component)" : "";
-      out.push({ level: "bad", text: `BEARING SUSPECT${focus}: envelope peaks match ${s.text}. Confirm at a second RPM: a real defect line moves with RPM.` });
+      out.push({ level: "bad", text: `BEARING SUSPECT${focus}: envelope peaks match ${s.text}. Confirm at a second RPM: a real defect line moves with RPM.` + refNote(s.pk.ref_verdict, s.pk.ref_delta_db) });
+      res.flags.push({ type: "bearing", component: s.comp, bearing: s.bearing, kind: s.kind, hz: s.pk.hz, db: s.best,
+                       verdict: s.pk.ref_verdict || null, delta_db: s.pk.ref_delta_db ?? null });
     });
     if (weak.length) out.push({ level: "info", text: `Weak possible defect matches (< ${BEARING_STRONG_DB} dB, often coincidence): ` + weak.map((w) => w.text).join("; ") });
     if (!hits.size && res.env) out.push({ level: "ok", text: "No envelope peaks at bearing defect frequencies." });
@@ -339,7 +464,8 @@
     const squeal = res.psdPeaks.filter((pk) => pk.hz >= smin && pk.prom_db >= SQUEAL_MIN_DB && !pk.matches.length && !pk.comb);
     if (squeal.length) {
       const top = squeal.reduce((a, b) => (b.prom_db > a.prom_db ? b : a));
-      out.push({ level: "bad", text: `SQUEAL: strong tone at ${top.hz.toFixed(0)} Hz (${top.prom_db.toFixed(0)} dB) matches no rotating frequency → likely belt stick-slip (tension, glazing, alignment; try the water-spray test).` });
+      out.push({ level: "bad", text: `SQUEAL: strong tone at ${top.hz.toFixed(0)} Hz (${top.prom_db.toFixed(0)} dB) matches no rotating frequency → likely belt stick-slip (tension, glazing, alignment; try the water-spray test).` + refNote(top.ref_verdict, top.ref_delta_db) });
+      res.flags.push({ type: "squeal", hz: top.hz, db: top.prom_db, verdict: top.ref_verdict || null, delta_db: top.ref_delta_db ?? null });
     }
     const combs = [...new Set(res.psdPeaks.filter((pk) => pk.comb && pk.hz >= smin).map((pk) => pk.comb_spacing_hz.toFixed(1)))];
     if (combs.length) out.push({ level: "warn", text: `High-frequency comb (spacing ${combs.join(", ")} Hz) = repetitive impacts ringing the housing.` });
@@ -348,7 +474,9 @@
   }
 
   const api = { parseWav, decodeFile, encodeWav, normalize, fft, welch, envelope, envelopeSpectrum,
-                whitenDb, findPeaks, estimateRpm, matchPeak, parseName, normalizeComponent, analyze, tag };
+                whitenDb, findPeaks, estimateRpm, matchPeak, parseName, normalizeComponent, analyze, tag,
+                clipMeta, isReference, levelAt, applyReference, clearReference, pairReferences, sessionSummary,
+                analyzeSession, LOCAL_DB, SHARED_DB };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.BeltAnalyze = api;
 })(typeof self !== "undefined" ? self : this);

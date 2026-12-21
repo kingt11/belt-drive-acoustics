@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from belt_acoustics import analyze as an
 from belt_acoustics import config as config_mod
 from belt_acoustics import webapi
 from belt_acoustics.physics import predict
@@ -81,3 +82,32 @@ def test_waterfall_needs_distinct_rpms(tmp_path, cfg):
     load(tmp_path, cfg, "s1", "alternator_1500rpm_x.wav", make(cfg, 1500, seed=6))
     wf = webapi.waterfall(["s1"])
     assert wf["notes"] and not wf["tracks"]
+
+
+def test_session_pairs_by_display_name(tmp_path, cfg):
+    # In the browser clips live at temp paths; pairing must use the clip's display name.
+    from test_reference import write_session
+
+    d = tmp_path / "s"
+    d.mkdir()
+    ids = []
+    for k, p in enumerate(write_session(d, cfg)):
+        tmp = tmp_path / f"c{k}.wav"
+        tmp.write_bytes(p.read_bytes())
+        meta = an.parse_name(p.name)          # the page passes these, as advanced.js does
+        webapi.analyze_clip(f"s{k}", str(tmp), json.dumps(cfg), rpm=meta["rpm"],
+                            component=meta["component"], name=p.name)
+        ids.append((f"s{k}", p.name))
+    out = webapi.session([i for i, _ in ids])
+    json.dumps(out)
+    by = {next(n for i, n in ids if i == c["clip_id"]): c for c in out["clips"]}
+    pump = by["pspump-cold_1500rpm_2026-12-22.wav"]
+    assert pump["reference"]["name"] == "reference-cold_1500rpm_2026-12-22.wav"
+    assert any(f.startswith("SQUEAL") and "[LOCAL" in f for f in pump["findings"])
+    cold = next(g for g in out["summary"]["groups"] if g["condition"] == "cold")
+    assert cold["tones"][0]["levels"][0]["clip"] == "pspump-cold_1500rpm_2026-12-22.wav"
+    # removing the reference clears the pairing
+    out = webapi.session([i for i, n in ids if not n.startswith("reference")])
+    assert all(c["reference"] is None for c in out["clips"])
+    for i, _ in ids:
+        webapi.forget(i)

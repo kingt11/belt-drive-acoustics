@@ -43,6 +43,7 @@
   .tabs { display:flex; gap:6px; margin-bottom:8px; }
   .tabs button { flex:1; }
   .hidden { display:none; }
+  .v-local { color:#b42318; font-weight:600; } .v-shared { color:#555; } .v-unclear { color:#9a6700; }
   .how { font-size:13px; } .how p { margin:6px 0; } .how code { background:#f2f2f2; padding:0 3px; border-radius:3px; }
   #probeSvg .dot { cursor:pointer; } #probeSvg .faded { opacity:.25; }
   .plot { width:100%; height:320px; margin-top:8px; }
@@ -163,7 +164,9 @@
         <li>Mark each spot with a paint pen and take a photo, so later baselines are recorded at the same place.</li>
         <li>Have a helper hold the RPM steady (idle, ~1500, ~2500). Record 10–15 s per spot.</li>
         <li>Name each clip <code>component_rpm_date</code>, e.g. <code>alternator_1500rpm_2026-12-07</code>.</li>
-        <li>Listen to the reference spot first: that's what "normal engine" sounds like on this engine.</li>
+        <li>Record the <b>reference spot first and last</b> in every session, at each RPM you use, named
+          <code>reference_1500rpm_date</code>. The analyzer compares every clip with it, and a change between
+          the first and last take means the engine changed (warming up) during the session.</li>
         <li><b>Belt-off spin test</b> for spots you can't reach: engine off, key out, belt removed. Spin each pulley by hand and rock it. Roughness, grinding, a dry rattle or any wobble means that bearing is worn. Note the belt routing before you take it off.</li>
       </ul>
     </details>
@@ -185,26 +188,38 @@
 
     <div id="paneFile">
       <div class="row">
-        <label class="btn" for="wavFile">Choose WAV</label>
-        <input type="file" id="wavFile" accept=".wav,audio/*">
+        <label class="btn" for="wavFile">Choose WAVs</label>
+        <input type="file" id="wavFile" accept=".wav,audio/*" multiple>
         <span class="muted" id="wavName">Name files like <code>pspump_1500rpm_2026-12-07.wav</code>.</span>
       </div>
+      <p class="muted">Pick a whole session at once. Include a <code>reference_1500rpm_2026-12-07.wav</code>
+        (the reference spot, same RPM and day) and every other clip is compared with it, which tells sounds
+        local to a part from engine-wide ones. Add <code>-cold</code> or <code>-warm</code> after the part name
+        to keep cold and warm sessions apart.</p>
     </div>
 
     <div id="paneLive" class="hidden">
       <div class="row">
         <button id="micStart">Start mic</button>
         <button id="micRec" class="secondary" disabled>Record 15 s</button>
+        <label for="micCond">Engine</label>
+        <select id="micCond"><option value="">not set</option><option value="cold">cold</option><option value="warm">warm</option></select>
         <label for="fmax">Top</label>
         <select id="fmax"><option>500</option><option selected>2000</option><option>8000</option></select>
         <label>Hz</label>
       </div>
       <p class="muted">Phone mic sealed into the stethoscope tube. Echo cancellation, noise suppression and auto-gain
-        are requested OFF. Lines show the selected component at the RPM above.</p>
+        are requested OFF. Lines show the selected component at the RPM above. Recordings are named after the
+        component above (choose <b>reference spot</b> for the reference) and join this page's session.</p>
       <canvas id="liveCanvas" height="260"></canvas>
       <div class="row" id="recOut" style="margin-top:8px"></div>
     </div>
 
+    <div id="sessionBar" class="row hidden" style="margin-top:8px">
+      <label for="clipSel">Clip</label><select id="clipSel" style="max-width:60%"></select>
+      <button class="secondary" id="clipClear">Clear clips</button>
+      <span class="muted" id="sessionInfo"></span>
+    </div>
     <div id="results" class="hidden">
       <h2 style="margin-top:12px">Findings</h2>
       <p class="muted" id="resMeta"></p>
@@ -214,6 +229,14 @@
       <canvas id="cvFull" height="200"></canvas>
       <h2 style="margin-top:12px">Peaks</h2>
       <div class="scroll"><table id="peakTable"></table></div>
+      <div id="sessionCard" class="hidden">
+        <h2 style="margin-top:12px">Session: where is it loudest?</h2>
+        <p class="muted">Clips are grouped by day, cold/warm and RPM. Levels are dB above each clip's own
+          background, so overall loudness mostly cancels, but probe pressure and contact still differ between
+          spots: <b>local</b> means at least 6 dB stronger than at the reference, and smaller differences are
+          treated as noise.</p>
+        <div id="sessionBody"></div>
+      </div>
     </div>
   </section>
   <section id="adv">
@@ -239,6 +262,7 @@
         <button data-pane="base" class="secondary">Baseline</button>
         <button data-pane="wf" class="secondary">Waterfall</button>
         <button data-pane="hist" class="secondary">History</button>
+        <button data-pane="sess" class="secondary">Session</button>
       </div>
 
       <div class="advPane" id="pane-spec">
@@ -272,6 +296,13 @@
         <ul class="findings warn" id="wfNotes"></ul>
         <div id="plotWf" class="plot tall"></div>
         <div class="scroll"><table id="wfTable"></table></div>
+      </div>
+
+      <div class="advPane hidden" id="pane-sess">
+        <p class="muted">Where is it loudest? Clips are grouped by day, cold/warm and RPM, and compared with the
+          group's <code>reference_&lt;rpm&gt;rpm_&lt;date&gt;</code> clip. Levels are dB above each clip's own background;
+          <b>local</b> means at least 6 dB stronger than at the reference, smaller differences are treated as noise.</p>
+        <div id="sessBody"></div>
       </div>
 
       <div class="advPane hidden" id="pane-hist">

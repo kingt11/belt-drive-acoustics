@@ -65,8 +65,10 @@
     $("cfgLabel").textContent = `Vehicle: ${c.label || "unnamed"}`;
     const sel = $("comp"), cur = sel.value;
     sel.innerHTML = `<option value="">All components</option>` +
-      Object.keys(c.pulleys).map((k) => `<option value="${k}">${k}</option>`).join("");
-    if (cur && c.pulleys[cur]) sel.value = cur;
+      Object.keys(c.pulleys).map((k) => `<option value="${k}">${k}</option>`).join("") +
+      `<option value="reference">reference spot</option>`;
+    if (cur && (c.pulleys[cur] || cur === "reference")) sel.value = cur;
+    anaCache.clear();
     renderTable();
     if (lastAudio) runAnalysis();
     if (window.BeltApp) window.BeltApp.onConfigChange.forEach((fn) => fn(c));
@@ -267,7 +269,7 @@
   $("comp").addEventListener("change", () => { renderTable(); if (lastAudio) runAnalysis(); });
 
   const fl = (ln) => (ln.approx ? "~" : "") + (ln.placeholder ? "*" : "");
-  const visible = (ln) => { const c = $("comp").value; return !c || ln.component === c || ln.component === "engine"; };
+  const visible = (ln) => { const c = $("comp").value; return !c || c === "reference" || ln.component === c || ln.component === "engine"; };
 
   function renderTable() {
     if (!cfg) return;
@@ -352,29 +354,107 @@
   }
 
   // ---------------------------------------------------------------- analysis
+  // Session: every clip loaded or recorded on this page (kept in memory only). A clip named
+  // reference_<rpm>rpm_<date> is the reference spot; the others are compared with it.
+  let session = [];                 // {name, x, fs}
+  const anaCache = new Map();       // name -> {key, res}
+
+  function addClip(name, x, fs) {
+    session = session.filter((c) => c.name !== name).concat([{ name, x, fs }]);
+    anaCache.delete(name);
+    lastAudio = { x, fs, name };
+    renderSessionBar(name);
+  }
+
+  function renderSessionBar(selected) {
+    $("sessionBar").classList.toggle("hidden", !session.length);
+    $("clipSel").innerHTML = session.map((c) => {
+      const m = A.clipMeta(c.name);
+      return `<option value="${esc(c.name)}">${esc(c.name.replace(/\.wav$/i, ""))}${m.is_reference ? " (reference)" : ""}</option>`;
+    }).join("");
+    if (selected) $("clipSel").value = selected;
+    const refs = session.filter((c) => A.clipMeta(c.name).is_reference).length;
+    $("sessionInfo").textContent = `${session.length} clip${session.length > 1 ? "s" : ""}, ` +
+      (refs ? `${refs} reference` : "no reference yet");
+  }
+
   $("wavFile").addEventListener("change", async (e) => {
-    const f = e.target.files[0];
-    if (!f) return;
-    $("wavName").textContent = "decoding " + f.name + "…";
-    try {
-      const { x, fs } = await A.decodeFile(f);
-      lastAudio = { x, fs, name: f.name };
-      const meta = A.parseName(f.name);
-      if (meta.rpm) { $("rpm").value = meta.rpm; $("rpmSlider").value = meta.rpm; }
-      const comp = A.normalizeComponent(meta.component, cfg);
-      if (comp && cfg.pulleys[comp]) $("comp").value = comp;
-      renderTable();
-      $("wavName").textContent = f.name;
-      runAnalysis();
-    } catch (err) {
-      $("wavName").textContent = "Could not read file: " + err.message;
+    const files = [...e.target.files];
+    if (!files.length) return;
+    let last = null;
+    for (const f of files) {
+      $("wavName").textContent = "decoding " + f.name + "…";
+      try {
+        const { x, fs } = await A.decodeFile(f);
+        addClip(f.name, x, fs);
+        last = f.name;
+      } catch (err) {
+        $("wavName").textContent = "Could not read " + f.name + ": " + err.message;
+      }
     }
     e.target.value = "";
+    if (!last) return;
+    $("wavName").textContent = `analyzing ${session.length} clip${session.length > 1 ? "s" : ""}…`;
+    await new Promise((r) => setTimeout(r, 30));      // let the message paint before the work
+    showClip(last);
+    $("wavName").textContent = files.length > 1 ? `${files.length} files added` : last;
   });
 
+  $("clipSel").addEventListener("change", () => showClip($("clipSel").value));
+  $("clipClear").addEventListener("click", () => {
+    session = []; anaCache.clear(); lastAudio = null;
+    renderSessionBar(); $("results").classList.add("hidden");
+  });
+
+  // Select a clip: take RPM and component from its name, then analyze the session.
+  function showClip(name) {
+    const c = session.find((s) => s.name === name);
+    if (!c) return;
+    lastAudio = c;
+    $("clipSel").value = name;
+    const meta = A.parseName(name);
+    if (meta.rpm) { $("rpm").value = meta.rpm; $("rpmSlider").value = meta.rpm; }
+    const comp = A.normalizeComponent(meta.component, cfg);
+    if (comp && (cfg.pulleys[comp] || A.isReference(comp))) $("comp").value = A.isReference(comp) ? "reference" : comp;
+    renderTable();
+    runAnalysis();
+  }
+
+  // Clips named <component>_<rpm>rpm use their own name; others use the RPM and component
+  // fields (which follow the selected clip).
+  function analyzeCached(c, selected) {
+    const meta = A.parseName(c.name);
+    const r = meta.rpm || (selected ? rpm() : null), comp = meta.component || (selected ? $("comp").value : null);
+    if (!r) return null;
+    const key = `${r}|${comp}`;
+    const hit = anaCache.get(c.name);
+    if (hit && hit.key === key) return hit.res;
+    const res = A.analyze(c.x, c.fs, cfg, r, comp || null);
+    anaCache.set(c.name, { key, res });
+    return res;
+  }
+
   function runAnalysis() {
-    const { x, fs, name } = lastAudio;
-    const res = A.analyze(x, fs, cfg, rpm(), $("comp").value || A.parseName(name).component);
+    if (!lastAudio) return;
+    const { fs, name } = lastAudio;
+    const clips = [];
+    for (const c of session) {
+      const res = analyzeCached(c, c.name === name);
+      if (!res) continue;
+      const meta = A.clipMeta(c.name);
+      meta.rpm = meta.rpm || res.rpm.stated_rpm;
+      meta.is_reference = A.isReference(res.component);
+      clips.push({ name: c.name, meta, res });
+    }
+    const pairs = A.pairReferences(clips.map((c) => c.meta));
+    clips.forEach((c, i) => {
+      if (pairs.has(i)) A.applyReference(c.res, clips[pairs.get(i)].res, clips[pairs.get(i)].name, cfg);
+      else if (c.res.reference) A.clearReference(c.res, cfg);
+    });
+    const cur = clips.find((c) => c.name === name);
+    if (!cur) return;
+    const res = cur.res;
+    renderSession(clips.length > 1 ? A.sessionSummary(clips, cfg) : null);
     $("results").classList.remove("hidden");
     const r = res.rpm;
     $("resMeta").textContent = `${name} · ${fs} Hz · ${res.duration_s.toFixed(1)} s · stated ${r.stated_rpm.toFixed(0)} RPM, ` +
@@ -393,10 +473,42 @@
       markers: res.psdPeaks.map((pk) => ({ hz: pk.hz, db: pk.db,
         color: !pk.matches.length && !pk.comb && pk.hz >= cfg.analysis.squeal_min_hz ? "#b42318" : "#1f5fbf" })),
     });
+    const hasRef = !!res.reference;
+    const refCell = (pk) => !hasRef ? "" : pk.ref_verdict
+      ? `<td class="v-${pk.ref_verdict}">${pk.ref_verdict} ${pk.ref_delta_db >= 0 ? "+" : ""}${pk.ref_delta_db.toFixed(0)}</td>` : "<td>–</td>";
     const row = (src, pk) => `<tr><td>${src}</td><td class="num">${pk.hz.toFixed(1)}</td><td class="num">${pk.prom_db.toFixed(1)}</td>
-      <td>${pk.matches.slice(0, 2).map(A.tag).join("; ") || (pk.comb ? "comb" : "–")}</td></tr>`;
-    $("peakTable").innerHTML = `<tr><th>spectrum</th><th>Hz</th><th>dB↑</th><th>matches</th></tr>` +
+      <td>${pk.matches.slice(0, 2).map(A.tag).join("; ") || (pk.comb ? "comb" : "–")}</td>${refCell(pk)}</tr>`;
+    $("peakTable").innerHTML = `<tr><th>spectrum</th><th>Hz</th><th>dB↑</th><th>matches</th>${hasRef ? "<th>vs ref (dB)</th>" : ""}</tr>` +
       res.psdPeaks.map((pk) => row("PSD", pk)).join("") + res.envPeaks.map((pk) => row("envelope", pk)).join("");
+  }
+
+  function renderSession(sm) {
+    $("sessionCard").classList.toggle("hidden", !sm);
+    if (sm) $("sessionBody").innerHTML = sessionHtml(sm);
+  }
+
+  function sessionHtml(sm) {
+    // the group heading already gives date and RPM: show "pspump-cold", "reference_take2"
+    const short = (n) => esc(n.replace(/\.wav$/i, "").replace(/_\d+(?:\.\d+)?rpm/i, "").replace(/_?\d{4}-\d{2}-\d{2}/, ""));
+    const W = 'style="white-space:normal;word-break:break-word"';
+    const flagTxt = (f) => (f.type === "squeal" ? `squeal ${f.hz.toFixed(0)} Hz` : `${f.bearing} ${f.kind}`) +
+      (f.verdict ? ` <b class="v-${f.verdict}">${f.verdict}</b>` : "");
+    return sm.groups.map((g) => {
+      const head = [g.date || "undated", g.condition || "", `~${Math.round(g.rpm)} RPM`].filter(Boolean).join(" · ");
+      const rows = g.clips.map((c) => {
+        const own = c.flags.filter((f) => f.type === "squeal" || f.component === c.component);
+        return `<tr><td ${W}>${short(c.clip)}</td>
+          <td>${c.reference ? "reference" : c.paired_with ? "paired" : "<span class='muted'>none</span>"}</td>
+          <td ${W}>${own.map(flagTxt).join("; ") || "–"}${own.length < c.flags.length ? ` <span class="muted">(+${c.flags.length - own.length} on other parts)</span>` : ""}</td></tr>`;
+      }).join("");
+      const tones = g.tones.map((t) => `<p style="margin:8px 0 4px"><b>Squeal ${t.hz.toFixed(0)} Hz.</b> ${esc(t.text)}</p>
+        <table><tr><th>clip</th><th>dB above background</th></tr>${t.levels.map((d) =>
+          `<tr><td ${W}>${short(d.clip)}${d.reference ? " (ref)" : ""}</td><td class="num">${d.db.toFixed(1)}</td></tr>`).join("")}</table>`).join("");
+      const notes = g.notes.map((n) => `<li class="warn">${esc(n)}</li>`).join("");
+      return `<h3 style="margin:10px 0 4px;font-size:15px">${esc(head)}</h3>
+        <div class="scroll"><table><tr><th>clip</th><th>reference</th><th>flags</th></tr>${rows}</table></div>
+        ${tones || "<p class='muted'>No squeal tones in this group.</p>"}${notes ? `<ul class="findings">${notes}</ul>` : ""}`;
+    }).join("");
   }
 
   // ----------------------------------------------------------------- live mic
@@ -478,12 +590,15 @@
     const fs = ac.sampleRate;
     const comp = $("comp").value || "unknown";
     const date = new Date().toISOString().slice(0, 10);
-    const name = `${comp.replace(/_/g, "")}_${Math.round(rpm())}rpm_${date}.wav`;
+    const cond = $("micCond").value;
+    let name = `${comp.replace(/_/g, "")}${cond ? "-" + cond : ""}_${Math.round(rpm())}rpm_${date}.wav`;
+    for (let k = 2; session.some((c) => c.name === name); k++)       // keep earlier takes
+      name = `${comp.replace(/_/g, "")}${cond ? "-" + cond : ""}_${Math.round(rpm())}rpm_${date}_take${k}.wav`;
     const blob = A.encodeWav(x, fs);
     const url = URL.createObjectURL(blob);
     $("recOut").innerHTML = `<a class="btn secondary" href="${url}" download="${name}">Save ${name}</a>`;
     A.normalize(x);
-    lastAudio = { x, fs, name };
+    addClip(name, x, fs);
     $("micRec").textContent = "Record 15 s"; $("micRec").disabled = false;
     runAnalysis();
   }
@@ -491,7 +606,7 @@
   // Shared state for advanced.js
   window.BeltApp = {
     getConfig: () => cfg, getRpm: rpm, getComponent: () => $("comp").value,
-    getLastAudio: () => lastAudio, getColors: () => colors, isVisible: visible,
+    getLastAudio: () => lastAudio, getColors: () => colors, isVisible: visible, sessionHtml,
     onConfigChange: [],
   };
 

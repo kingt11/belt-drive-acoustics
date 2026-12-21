@@ -3,14 +3,22 @@
     python -m belt_acoustics.analyze recordings/pspump_1500rpm_2026-12-07.wav
     python -m belt_acoustics.analyze clip.wav --rpm 1500 --component alternator
     python -m belt_acoustics.analyze now.wav --compare baseline.wav
+    python -m belt_acoustics.analyze recordings/*_2026-12-22.wav      # a whole session
 
 RPM and component are read from the file name when it follows
-``<component>_<rpm>rpm_<date>.wav``; command-line flags override.
+``<component>_<rpm>rpm_<date>.wav``; command-line flags override. A ``cold``/``warm``/``hot``
+tag anywhere in the name (``pspump-cold_1500rpm_...``) marks the engine condition.
+
+Reference clips: a clip whose component is ``reference`` (or ``ref``) is the session's
+reference spot. Every other clip from the same date and condition, at an RPM within 15 %,
+is compared with it peak by peak, which tells sounds local to the probed part apart from
+engine-wide ones. ``--reference REF.wav`` forces one reference for all clips.
 
 Outputs (next to the WAV unless --out is given):
   <name>_analysis.png   spectrogram, PSD (low + full range), envelope spectrum
   <name>_report.md      RPM estimate, peak tables, findings
   <name>_compare.png    only with --compare
+  session_report.md     with several clips: where each squeal is loudest, per session
 """
 
 from __future__ import annotations
@@ -38,6 +46,13 @@ RPM_MIN_PROM_DB = 6.0        # firing-peak evidence needed to trust the RPM esti
 BEARING_STRONG_DB = 10.0     # envelope defect peak this strong -> "BEARING SUSPECT"
 ENV_MAX_HZ = 1000.0          # envelope spectrum range
 FNAME_RE = re.compile(r"^(?P<component>[A-Za-z0-9_-]+?)_(?P<rpm>\d+(?:\.\d+)?)rpm", re.I)
+LOCAL_DB = 6.0               # peak this much further above background than at the reference -> local
+SHARED_DB = 3.0              # within this of the reference (or weaker) -> shared / engine-wide
+REF_RPM_TOL = 0.15           # reference and clip stated RPMs may differ by this fraction
+REFERENCE_NAMES = {"reference", "ref"}
+CONDITIONS = ("cold", "warm", "hot")
+CONDITION_RE = re.compile(r"(?:^|[-_])(cold|warm|hot)(?=$|[-_])", re.I)
+DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 COMB_MIN_SPACING_HZ = 20.0   # envelope peaks above this define comb spacings: a high-frequency
                              # "tone" with a neighbour one spacing away is part of a comb
                              # (impacts ringing a resonance), not a belt squeal
@@ -69,7 +84,24 @@ def parse_name(path) -> dict:
     m = FNAME_RE.match(Path(path).stem)
     if not m:
         return {}
-    return {"component": m.group("component").lower(), "rpm": float(m.group("rpm"))}
+    comp = re.sub(r"[-_](cold|warm|hot)$", "", m.group("component").lower())
+    return {"component": comp, "rpm": float(m.group("rpm"))}
+
+
+def is_reference(component: str | None) -> bool:
+    return bool(component) and re.sub(r"[^a-z0-9]", "", component.lower()) in REFERENCE_NAMES
+
+
+def clip_meta(path) -> dict:
+    """File-name metadata: component, rpm, date, condition (cold/warm/hot), is_reference."""
+    stem = Path(path).stem
+    out = dict(parse_name(path))
+    c = CONDITION_RE.search(stem)
+    d = DATE_RE.search(stem)
+    out["condition"] = c.group(1).lower() if c else None
+    out["date"] = d.group(0) if d else None
+    out["is_reference"] = is_reference(out.get("component"))
+    return out
 
 
 def normalize_component(name: str | None, cfg: dict) -> str | None:
@@ -218,6 +250,10 @@ class Result:
     psd_peaks: list = field(default_factory=list)
     env_peaks: list = field(default_factory=list)
     findings: list = field(default_factory=list)
+    psd_rel: np.ndarray | None = None     # dB above local background (cached for comparisons)
+    env_rel: np.ndarray | None = None
+    reference: dict | None = None         # set by apply_reference
+    flags: list = field(default_factory=list)   # structured SQUEAL / BEARING flags
 
 
 def analyze(path, cfg: dict, rpm: float | None = None, component: str | None = None) -> Result:
@@ -262,13 +298,96 @@ def analyze(path, cfg: dict, rpm: float | None = None, component: str | None = N
                 break
 
     res = Result(str(path), fs, len(x) / fs, component, rinfo, lines, f, p, ef, ep,
-                 psd_peaks, env_peaks)
+                 psd_peaks, env_peaks, psd_rel=rel,
+                 env_rel=whiten_db(ep)[1] if ep is not None else None)
     res.findings = interpret(res, cfg)
     return res
 
 
+# ----------------------------------------------------------------------- reference
+
+def level_at(res: Result, kind: str, hz: float) -> float | None:
+    """Strongest dB-above-background within +-max(2 bins, 1 %) of hz (0 if below background)."""
+    f, rel = (res.psd_f, res.psd_rel) if kind == "psd" else (res.env_f, res.env_rel)
+    if f is None or rel is None:
+        return None
+    w = max(2 * (f[1] - f[0]), 0.01 * hz)
+    sel = (f >= hz - w) & (f <= hz + w)
+    if not sel.any():
+        return None
+    return max(float(np.max(rel[sel])), 0.0)
+
+
+def verdict(delta_db: float) -> str:
+    if delta_db >= LOCAL_DB:
+        return "local"
+    if delta_db <= SHARED_DB:
+        return "shared"
+    return "unclear"
+
+
+def clear_reference(res: Result, cfg: dict) -> None:
+    for pk in res.psd_peaks + res.env_peaks:
+        for k in ("ref_db", "ref_delta_db", "ref_verdict"):
+            pk.pop(k, None)
+    res.reference = None
+    res.findings = interpret(res, cfg)
+
+
+def apply_reference(res: Result, ref: Result, cfg: dict, ref_name: str | None = None) -> None:
+    """Compare every peak of res with the same frequency in the reference clip.
+
+    Levels are dB above each clip's own background, so overall loudness and probe pressure
+    largely cancel. Rotating content (a peak that matches a predicted line, and every
+    envelope peak) is compared at the same order, i.e. scaled by the RPM ratio; an unmatched
+    tone (squeal) at the same Hz, since belt squeal pitch does not follow RPM.
+    """
+    clear_reference(res, cfg)
+    ratio = ref.rpm["rpm_used"] / res.rpm["rpm_used"]
+    for kind, peaks in (("psd", res.psd_peaks), ("env", res.env_peaks)):
+        for pk in peaks:
+            rotating = kind == "env" or bool(pk["matches"])
+            lvl = level_at(ref, kind, pk["hz"] * ratio if rotating else pk["hz"])
+            if lvl is None:
+                continue
+            pk["ref_db"] = lvl
+            pk["ref_delta_db"] = pk["prom_db"] - lvl
+            pk["ref_verdict"] = verdict(pk["ref_delta_db"])
+    res.reference = {"name": ref_name or Path(ref.path).name, "rpm": ref.rpm["rpm_used"],
+                     "rpm_ratio": ratio}
+    res.findings = interpret(res, cfg)
+
+
+def pair_references(metas: list[dict]) -> dict[int, int]:
+    """Map clip index -> reference clip index: same date and condition, stated RPM within
+    REF_RPM_TOL, closest RPM wins."""
+    refs = [i for i, m in enumerate(metas) if m.get("is_reference") and m.get("rpm")]
+    out = {}
+    for i, m in enumerate(metas):
+        if m.get("is_reference") or not m.get("rpm"):
+            continue
+        cands = [j for j in refs if metas[j].get("date") == m.get("date")
+                 and metas[j].get("condition") == m.get("condition")
+                 and abs(metas[j]["rpm"] - m["rpm"]) <= REF_RPM_TOL * m["rpm"]]
+        if cands:
+            out[i] = min(cands, key=lambda j: abs(metas[j]["rpm"] - m["rpm"]))
+    return out
+
+
+def ref_note(v: str | None, delta: float | None) -> str:
+    if v is None:
+        return ""
+    if v == "local":
+        return f" [LOCAL: {delta:.0f} dB stronger here than at the reference]"
+    if v == "shared":
+        return (" [SHARED: about as strong at the reference spot, so it is engine-wide or "
+                "carried from another part]")
+    return f" [UNCLEAR: {delta:.0f} dB stronger here than at the reference]"
+
+
 def interpret(res: Result, cfg: dict) -> list[str]:
     out = []
+    res.flags = []
     r = res.rpm
     if r["trusted"]:
         diff = 100.0 * (r["estimated_rpm"] - r["stated_rpm"]) / r["stated_rpm"]
@@ -278,6 +397,15 @@ def interpret(res: Result, cfg: dict) -> list[str]:
         out.append(f"Could not confirm RPM from the firing frequency "
                    f"(strongest harmonic {max(r['harmonic_prom_db']):.1f} dB above baseline). "
                    f"Using stated {r['stated_rpm']:.0f} RPM; line positions may be off by a few %.")
+    if res.reference:
+        out.append(f"Compared with reference clip {res.reference['name']} "
+                   f"({res.reference['rpm']:.0f} RPM): LOCAL = at least {LOCAL_DB:.0f} dB stronger "
+                   f"here than at the reference, SHARED = about as strong there.")
+    elif is_reference(res.component):
+        out.append("This is a reference clip: clips from the same session are compared with it.")
+    else:
+        out.append("No reference clip paired. Record reference_<rpm>rpm_<date>.wav in the same "
+                   "session to tell sounds local to this part from engine-wide ones.")
 
     # Bearing evidence: defect-frequency peaks in the envelope spectrum.
     defect_hits = {}
@@ -291,19 +419,27 @@ def interpret(res: Result, cfg: dict) -> list[str]:
                 break
     strong, weak = [], []
     for (comp, bearing, kind), hits in defect_hits.items():
-        best = max(h[0]["prom_db"] for h in hits)
+        top_pk = max(hits, key=lambda h: h[0]["prom_db"])[0]
+        best = top_pk["prom_db"]
         desc = ", ".join(f"{pk['hz']:.1f} Hz ({ln['label'].split(' ', 1)[1]}, {pk['prom_db']:.0f} dB)"
                          for pk, ln in sorted(hits, key=lambda h: h[0]["hz"]))
         flags = ("~" if hits[0][1]["approx"] else "") + ("*" if hits[0][1]["placeholder"] else "")
-        item = (best, comp, f"{comp} {bearing} {kind}{' ' + flags if flags else ''}: {desc}")
+        item = (best, comp, f"{comp} {bearing} {kind}{' ' + flags if flags else ''}: {desc}",
+                top_pk, bearing, kind)
         (strong if best >= BEARING_STRONG_DB else weak).append(item)
-    for best, comp, text in sorted(strong, reverse=True):
+    strong.sort(key=lambda t: t[0], reverse=True)
+    for best, comp, text, pk, bearing, kind in strong:
         focus = " (probed component)" if res.component and comp == res.component else ""
+        v = pk.get("ref_verdict")
         out.append(f"BEARING SUSPECT{focus}: envelope peaks match {text}. Confirm at a second "
-                   f"RPM: a real defect line moves in proportion to RPM.")
+                   f"RPM: a real defect line moves in proportion to RPM."
+                   + ref_note(v, pk.get("ref_delta_db")))
+        res.flags.append({"type": "bearing", "component": comp, "bearing": bearing, "kind": kind,
+                          "hz": pk["hz"], "db": best, "verdict": v,
+                          "delta_db": pk.get("ref_delta_db")})
     if weak:
         out.append("Weak possible defect matches (< %.0f dB, often coincidence): " % BEARING_STRONG_DB +
-                   "; ".join(t for _, _, t in sorted(weak, reverse=True)))
+                   "; ".join(t[2] for t in sorted(weak, key=lambda t: t[0], reverse=True)))
     if not defect_hits and res.env_f is not None:
         out.append("No envelope peaks at bearing defect frequencies.")
 
@@ -316,7 +452,10 @@ def interpret(res: Result, cfg: dict) -> list[str]:
         top = max(squeal, key=lambda k: k["prom_db"])
         out.append(f"SQUEAL: strong tone at {top['hz']:.0f} Hz ({top['prom_db']:.0f} dB above "
                    f"baseline) matches no rotating frequency -> likely belt stick-slip "
-                   f"(check tension, glazing, alignment; try the water-spray test).")
+                   f"(check tension, glazing, alignment; try the water-spray test)."
+                   + ref_note(top.get("ref_verdict"), top.get("ref_delta_db")))
+        res.flags.append({"type": "squeal", "hz": top["hz"], "db": top["prom_db"],
+                          "verdict": top.get("ref_verdict"), "delta_db": top.get("ref_delta_db")})
 
     combs = sorted({round(pk["comb_spacing_hz"], 1) for pk in res.psd_peaks if pk.get("comb")
                     and pk["hz"] >= smin})
@@ -335,6 +474,115 @@ def interpret(res: Result, cfg: dict) -> list[str]:
         out.append("Nothing flagged: no defect-frequency envelope peaks and no unmatched tones. "
                    "Smooth broadband noise is what a healthy component sounds like.")
     return out
+
+
+# ------------------------------------------------------------------------- session
+
+def is_squeal(pk, cfg) -> bool:
+    return (pk["hz"] >= cfg["analysis"]["squeal_min_hz"] and pk["prom_db"] >= SQUEAL_MIN_DB
+            and not pk["matches"] and not pk.get("comb"))
+
+
+def session_summary(results: list, metas: list[dict], cfg: dict, names: list | None = None) -> dict:
+    """Group clips by session (date, condition, similar RPM) and, for every squeal tone heard
+    in a group, rank the clips by how far the tone stands above each clip's background."""
+    order = sorted(range(len(results)), key=lambda i: (metas[i].get("date") or "",
+                                                       metas[i].get("condition") or "",
+                                                       results[i].rpm["stated_rpm"]))
+    groups = []
+    for i in order:
+        m, r = metas[i], results[i]
+        g = groups[-1] if groups else None
+        if not (g and g["date"] == m.get("date") and g["condition"] == m.get("condition")
+                and abs(r.rpm["stated_rpm"] - g["rpm"]) <= REF_RPM_TOL * g["rpm"]):
+            g = {"date": m.get("date"), "condition": m.get("condition"),
+                 "rpm": r.rpm["stated_rpm"], "idx": []}
+            groups.append(g)
+        g["idx"].append(i)
+
+    out = []
+    for g in groups:
+        idx = g["idx"]
+        name = lambda i: names[i] if names else Path(results[i].path).name  # noqa: E731
+        refs = [i for i in idx if metas[i].get("is_reference")]
+        tones = []
+        for i in idx:
+            for pk in results[i].psd_peaks:
+                if is_squeal(pk, cfg) and not any(abs(pk["hz"] - t) <= 0.015 * t for t in tones):
+                    tones.append(pk["hz"])
+        tone_rows = []
+        for hz in sorted(tones):
+            levels = sorted(({"clip": name(i), "component": results[i].component,
+                              "reference": i in refs, "db": level_at(results[i], "psd", hz) or 0.0}
+                             for i in idx), key=lambda d: d["db"], reverse=True)
+            margin = levels[0]["db"] - levels[1]["db"] if len(levels) > 1 else None
+            top = levels[0]
+            if margin is None:
+                text = "Only one clip in this session: record the other spots to compare."
+            elif top["reference"]:
+                text = ("Loudest at the reference spot: the source is probably none of the parts "
+                        "recorded here. Try the other spots, or check the belt itself.")
+            elif margin >= LOCAL_DB:
+                text = (f"Loudest at {top['component']}, {margin:.0f} dB above the next spot: "
+                        f"start there.")
+            else:
+                close = [d["component"] or d["clip"] for d in levels if top["db"] - d["db"] < LOCAL_DB]
+                text = (f"About as loud at {', '.join(close)}: these clips can't single out one "
+                        f"spot. Re-record those spots with the same probe pressure, or try the "
+                        f"water-spray test.")
+            tone_rows.append({"hz": hz, "levels": levels, "margin_db": margin, "text": text})
+        clips = [{"clip": name(i), "component": results[i].component,
+                  "rpm": results[i].rpm["rpm_used"], "reference": i in refs,
+                  "paired_with": (results[i].reference or {}).get("name"),
+                  "flags": results[i].flags} for i in idx]
+        notes = []
+        if not refs:
+            notes.append("No reference clip in this session, so peaks can't be split into local "
+                         "and engine-wide. Record reference_<rpm>rpm_<date>.wav at the start.")
+        elif len(refs) > 1:
+            notes.append(f"{len(refs)} reference clips: if their levels below differ a lot, the "
+                         f"engine changed during the session (warming up, idle speed).")
+        out.append({"date": g["date"], "condition": g["condition"], "rpm": g["rpm"],
+                    "clips": clips, "tones": tone_rows, "notes": notes})
+    return {"groups": out, "local_db": LOCAL_DB, "shared_db": SHARED_DB}
+
+
+def flag_text(fl: dict) -> str:
+    v = f" {fl['verdict'].upper()}" if fl.get("verdict") else ""
+    if fl["type"] == "squeal":
+        return f"squeal {fl['hz']:.0f} Hz{v}"
+    return f"{fl['component']} {fl['bearing']} {fl['kind']}{v}"
+
+
+def session_md(summary: dict) -> str:
+    L = ["# Session summary", "",
+         f"Levels are dB above each clip's own background at that frequency. LOCAL = at least "
+         f"{summary['local_db']:.0f} dB stronger than at the reference; SHARED = within "
+         f"{summary['shared_db']:.0f} dB. Probe pressure and contact differ between spots, so "
+         f"treat small differences as noise.", ""]
+    for g in summary["groups"]:
+        head = " ".join(x for x in (g["date"] or "undated", g["condition"] or "",
+                                    f"~{g['rpm']:.0f} RPM") if x)
+        L += [f"## {head}", "", "| clip | component | RPM | reference | flags |", "|---|---|---:|---|---|"]
+        for c in g["clips"]:
+            ref = "is reference" if c["reference"] else (c["paired_with"] or "none")
+            own = [f for f in c["flags"] if f["type"] == "squeal" or f["component"] == c["component"]]
+            other = len(c["flags"]) - len(own)
+            txt = "; ".join(flag_text(f) for f in own) or "-"
+            if other:
+                txt += f" (+{other} match{'es' if other > 1 else ''} on other parts, see its report)"
+            L.append(f"| {c['clip']} | {c['component'] or '?'} | {c['rpm']:.0f} | {ref} | {txt} |")
+        for t in g["tones"]:
+            L += ["", f"### Squeal tone {t['hz']:.0f} Hz", "", t["text"], "",
+                  "| clip | dB above background |", "|---|---:|"]
+            L += [f"| {d['clip']}{' (reference)' if d['reference'] else ''} | {d['db']:.1f} |"
+                  for d in t["levels"]]
+        if not g["tones"]:
+            L += ["", "No squeal tones in this session."]
+        if g["notes"]:
+            L += [""] + [f"- {n}" for n in g["notes"]]
+        L.append("")
+    return "\n".join(L)
 
 
 # --------------------------------------------------------------------------- plots
@@ -488,15 +736,26 @@ def report_md(res: Result, cfg: dict, png_name: str, cmp=None, base_path=None) -
          f"- Envelope band {cfg['analysis']['envelope_band_hz']} Hz", "",
          f"![analysis]({png_name})", "", "## Findings", ""]
     L += [f"- {s}" for s in res.findings]
-    L += ["", "## Strongest PSD peaks", "", "| Hz | dB above baseline | matches |", "|---:|---:|---|"]
-    for pk in res.psd_peaks:
-        mt = "; ".join(tag(ln) for ln in pk["matches"][:3]) or "-"
-        L.append(f"| {pk['hz']:.1f} | {pk['prom_db']:.1f} | {mt} |")
-    L += ["", "## Strongest envelope-spectrum peaks", "", "| Hz | dB above baseline | matches |",
-          "|---:|---:|---|"]
-    for pk in res.env_peaks:
-        mt = "; ".join(tag(ln) for ln in pk["matches"][:3]) or "-"
-        L.append(f"| {pk['hz']:.1f} | {pk['prom_db']:.1f} | {mt} |")
+    has_ref = res.reference is not None
+    if has_ref:
+        L[5:5] = [f"- Reference clip: {res.reference['name']} ({res.reference['rpm']:.0f} RPM)"]
+    ref_h = " vs reference |" if has_ref else ""
+    ref_s = "---|" if has_ref else ""
+
+    def ref_cell(pk):
+        if not has_ref:
+            return ""
+        if "ref_verdict" not in pk:
+            return " - |"
+        return f" {pk['ref_verdict']} ({pk['ref_delta_db']:+.0f} dB) |"
+
+    for title, peaks in (("Strongest PSD peaks", res.psd_peaks),
+                         ("Strongest envelope-spectrum peaks", res.env_peaks)):
+        L += ["", f"## {title}", "", f"| Hz | dB above baseline | matches |{ref_h}",
+              f"|---:|---:|---|{ref_s}"]
+        for pk in peaks:
+            mt = "; ".join(tag(ln) for ln in pk["matches"][:3]) or "-"
+            L.append(f"| {pk['hz']:.1f} | {pk['prom_db']:.1f} | {mt} |{ref_cell(pk)}")
     if cmp is not None:
         L += ["", f"## Change vs baseline `{Path(base_path).name}`", "",
               "Compared on an order axis (frequency / crank rate), so small RPM differences cancel.", "",
@@ -514,9 +773,11 @@ def report_md(res: Result, cfg: dict, png_name: str, cmp=None, base_path=None) -
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("wav")
+    ap.add_argument("wav", nargs="+", help="one or more recordings (a session)")
     ap.add_argument("--rpm", type=float, help="stated RPM (default: from file name)")
     ap.add_argument("--component", help="probed component (default: from file name)")
+    ap.add_argument("--reference", metavar="REF_WAV",
+                    help="reference-spot clip for every recording (default: pair automatically)")
     ap.add_argument("--config", help="vehicle YAML")
     ap.add_argument("--compare", metavar="BASELINE_WAV", help="baseline recording to compare against")
     ap.add_argument("--baseline-rpm", type=float, help="baseline RPM (default: from its file name)")
@@ -524,28 +785,49 @@ def main(argv=None) -> int:
     ap.add_argument("--out", help="output directory (default: next to the WAV)")
     a = ap.parse_args(argv)
 
+    wavs = [Path(w) for w in a.wav]
+    if len(wavs) > 1 and (a.compare or a.rpm or a.component):
+        ap.error("--compare, --rpm and --component apply to a single recording")
     cfg = config_mod.load(a.config)
-    wav = Path(a.wav)
-    outdir = Path(a.out) if a.out else wav.parent
+    outdir = Path(a.out) if a.out else wavs[0].parent
     outdir.mkdir(parents=True, exist_ok=True)
 
-    res = analyze(wav, cfg, a.rpm, a.component)
-    title = f"{config_mod.vehicle_label()} - {wav.name}"
-    png = outdir / f"{wav.stem}_analysis.png"
-    only = a.only or ([res.component] if res.component in cfg["pulleys"] else None)
-    plot_result(res, png, components=only, title=title)
+    results = [analyze(w, cfg, a.rpm, a.component) for w in wavs]
+    metas = [clip_meta(w) for w in wavs]
+    for m, r in zip(metas, results):
+        m["is_reference"] = is_reference(r.component)
+    if a.reference:
+        ref = analyze(Path(a.reference), cfg)
+        for r in results:
+            if not is_reference(r.component):
+                apply_reference(r, ref, cfg)
+    else:
+        for i, j in pair_references(metas).items():
+            apply_reference(results[i], results[j], cfg)
 
-    cmp = None
-    if a.compare:
-        base = analyze(Path(a.compare), cfg, a.baseline_rpm, res.component)
-        cmp = compare(res, base, outdir / f"{wav.stem}_compare.png",
-                      title=f"{wav.name} vs {Path(a.compare).name}")
+    for wav, res in zip(wavs, results):
+        title = f"{config_mod.vehicle_label()} - {wav.name}"
+        png = outdir / f"{wav.stem}_analysis.png"
+        only = a.only or ([res.component] if res.component in cfg["pulleys"] else None)
+        plot_result(res, png, components=only, title=title)
 
-    md = report_md(res, cfg, png.name, cmp, a.compare)
-    rep = outdir / f"{wav.stem}_report.md"
-    rep.write_text(md)
-    print("\n".join(f"- {s}" for s in res.findings))
-    print(f"\nwrote {png}\nwrote {rep}")
+        cmp = None
+        if a.compare:
+            base = analyze(Path(a.compare), cfg, a.baseline_rpm, res.component)
+            cmp = compare(res, base, outdir / f"{wav.stem}_compare.png",
+                          title=f"{wav.name} vs {Path(a.compare).name}")
+
+        md = report_md(res, cfg, png.name, cmp, a.compare)
+        rep = outdir / f"{wav.stem}_report.md"
+        rep.write_text(md)
+        print(f"## {wav.name}")
+        print("\n".join(f"- {s}" for s in res.findings))
+        print(f"wrote {png}\nwrote {rep}\n")
+
+    if len(results) > 1:
+        sm = outdir / "session_report.md"
+        sm.write_text(session_md(session_summary(results, metas, cfg)))
+        print(f"wrote {sm}")
     return 0
 
 

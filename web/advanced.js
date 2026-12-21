@@ -61,7 +61,25 @@
     }
     renderClips();
     refreshSelectors();
+    await refreshSession();
     if (row.data) { $("specClip").value = id; renderSpectrum(); }
+  }
+
+  // Pair clips with reference clips and refresh their findings + the Session pane.
+  async function refreshSession() {
+    const ok = clips.filter((c) => c.data);
+    if (!ok.length) { $("sessBody").innerHTML = "<p class='muted'>Add clips to compare spots.</p>"; return; }
+    try {
+      const r = await Py.call("session", { clip_ids: ok.map((c) => c.id) });
+      for (const u of r.clips) {
+        const c = clips.find((x) => x.id === u.clip_id);
+        if (c && c.data) Object.assign(c.data, { findings: u.findings, reference: u.reference,
+                                                 psd_peaks: u.psd_peaks, env_peaks: u.env_peaks });
+      }
+      $("sessBody").innerHTML = App.sessionHtml(r.summary);
+    } catch (e) {
+      $("sessBody").innerHTML = `<p class="muted">Session summary failed: ${esc(e.message)}</p>`;
+    }
   }
 
   $("advFiles").addEventListener("change", async (e) => {
@@ -92,7 +110,8 @@
     $("advClips").querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => {
       clips = clips.filter((c) => c.id !== b.dataset.del);
       Py.call("forget", { clip_id: b.dataset.del }).catch(() => {});
-      renderClips(); refreshSelectors(); renderSpectrum();
+      renderClips(); refreshSelectors();
+      refreshSession().then(renderSpectrum);
     }));
   }
 
@@ -143,7 +162,8 @@
     return { x: peaks.map((p) => p.hz), y: peaks.map((p) => p.db), mode: "markers", type: "scatter", name,
              marker: { symbol: "triangle-down", size: 9, color },
              text: peaks.map((p) => (p.matches.length ? p.matches.join("<br>") : p.comb ? "part of a comb" : "no match") +
-                                    `<br>${p.prom_db.toFixed(1)} dB above baseline`),
+                                    `<br>${p.prom_db.toFixed(1)} dB above baseline` +
+                                    (p.ref_verdict ? `<br>${p.ref_verdict} (${p.ref_delta_db >= 0 ? "+" : ""}${p.ref_delta_db.toFixed(0)} dB vs reference)` : "")),
              hovertemplate: "%{x:.1f} Hz<br>%{text}<extra></extra>" };
   }
 
@@ -152,7 +172,7 @@
     if (!c || !window.Plotly) { if (window.Plotly) { Plotly.purge("plotSpec"); Plotly.purge("plotEnv"); } return; }
     const d = c.data, log = $("specLog").checked;
     $("specFindings").innerHTML = d.findings.map((f) =>
-      `<li class="${/^(BEARING|SQUEAL)/.test(f) ? "bad" : /^(Could not|High-frequency|Weak)/.test(f) ? "warn" : "ok"}">${esc(f)}</li>`).join("");
+      `<li class="${/^(BEARING|SQUEAL)/.test(f) ? "bad" : /^(Could not|High-frequency|Weak)/.test(f) ? "warn" : /^(No reference|Compared with|This is a reference)/.test(f) ? "info" : "ok"}">${esc(f)}</li>`).join("");
     const xmax = log ? d.fs / 2 : 1000;
     const ymin = Math.min(...d.psd.db);
     Plotly.react("plotSpec", [

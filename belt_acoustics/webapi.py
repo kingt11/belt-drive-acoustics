@@ -84,6 +84,9 @@ def _peak_json(pk):
         "hz": pk["hz"], "db": pk["db"], "prom_db": pk["prom_db"],
         "matches": [an.tag(ln) for ln in pk.get("matches", [])[:3]],
         "comb": bool(pk.get("comb", False)),
+        "ref_db": pk.get("ref_db"),
+        "ref_delta_db": pk.get("ref_delta_db"),
+        "ref_verdict": pk.get("ref_verdict"),
     }
 
 
@@ -132,6 +135,40 @@ def _date_from_name(name: str) -> str | None:
 def forget(clip_id: str) -> None:
     _clips.pop(clip_id, None)
     _meta.pop(clip_id, None)
+
+
+# -------------------------------------------------------------------- session
+
+def session(clip_ids: list) -> dict:
+    """Pair every clip with a reference clip from the same session (see analyze.py), refresh
+    its findings, and summarize where each squeal tone is loudest."""
+    ids = [c for c in clip_ids if c in _clips]
+    if not ids:
+        return _j({"clips": [], "summary": {"groups": []}})
+    results = [_clips[c] for c in ids]
+    names = [_meta[c]["name"] for c in ids]
+    metas = []
+    for c, r, n in zip(ids, results, names):
+        m = an.clip_meta(n)
+        m["rpm"] = m.get("rpm") or r.rpm["stated_rpm"]
+        m["date"] = m.get("date") or _meta[c]["date"]
+        m["is_reference"] = an.is_reference(r.component)
+        metas.append(m)
+    pairs = an.pair_references(metas)
+    for k, c in enumerate(ids):
+        cfg = _meta[c]["cfg"]
+        if k in pairs:
+            an.apply_reference(results[k], results[pairs[k]], cfg, ref_name=names[pairs[k]])
+        elif results[k].reference is not None:
+            an.clear_reference(results[k], cfg)
+    out = {
+        "clips": [{"clip_id": c, "findings": r.findings, "reference": r.reference,
+                   "psd_peaks": [_peak_json(p) for p in r.psd_peaks],
+                   "env_peaks": [_peak_json(p) for p in r.env_peaks]}
+                  for c, r in zip(ids, results)],
+        "summary": an.session_summary(results, metas, _meta[ids[0]]["cfg"], names=names),
+    }
+    return _j(out)
 
 
 # ------------------------------------------------------------------- baseline

@@ -6,6 +6,7 @@
   alternator_1550rpm_2026-12-07.wav   outer-race defect appears (same part, a month later)
   alternator_800rpm_2026-12-07.wav    defect, low RPM   } with the 1550 clip: waterfall set
   alternator_2500rpm_2026-12-07.wav   defect, high RPM  }
+  session/reference_1550rpm_2026-12-07.wav   reference spot (healthy), added last
 """
 
 import sys
@@ -30,6 +31,8 @@ def main(out: Path):
     write(out / "alternator_1500rpm_2026-11-01.wav", make(cfg, 1500, seed=11))
     for rpm in (800, 1550, 2500):
         write(out / f"alternator_{rpm}rpm_2026-12-07.wav", make(cfg, rpm, defect_hz=bpfo(rpm) * 0.99, seed=rpm))
+    (out / "session").mkdir(exist_ok=True)
+    write(out / "session" / "reference_1550rpm_2026-12-07.wav", make(cfg, 1550, seed=99))
     print(f"wrote clips to {out}")
 
 

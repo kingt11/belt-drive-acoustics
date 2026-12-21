@@ -101,12 +101,23 @@ python -m belt_acoustics.calc --rpm 700 --component ps_pump --format csv
 python -m belt_acoustics.analyze recordings/pspump_1500rpm_2026-12-07.wav
 python -m belt_acoustics.analyze recordings/pspump_1500rpm_2027-03-01.wav \
        --compare recordings/pspump_1500rpm_2026-12-07.wav
+python -m belt_acoustics.analyze recordings/*_2026-12-22.wav       # a whole session
 
 python tests/synth.py recordings/      # demo WAVs (healthy / bearing defect / squeal) to try it on
 ```
 
 `analyze` reads the component and RPM from the file name (`<component>_<rpm>rpm_<date>.wav`).
 It writes `<name>_analysis.png` and `<name>_report.md` next to the WAV.
+
+**Reference spot.** Give it several clips and include one named `reference_<rpm>rpm_<date>.wav`
+(a bracket or head bolt with no rotating part nearby). Every clip from the same date, cold/warm
+tag and RPM (within 15 %) is compared with it, peak by peak: **local** means the peak stands
+at least 6 dB further above that clip's background than the same frequency does at the
+reference, **shared** means it's about as strong there (engine-wide, or carried from another
+part). Rotating content is compared at the same order, a squeal at the same Hz. With several
+clips it also writes `session_report.md`, ranking the spots by how loud each squeal tone is.
+`--reference REF.wav` forces one reference. A `-cold` / `-warm` tag after the part name
+(`pspump-cold_1500rpm_...`) keeps cold and warm sessions apart.
 
 ## Phone page
 
@@ -148,8 +159,8 @@ CPython on that local server, running the same `webapi.py`.
 - Every push runs the Python tests, the JS parity tests, and a browser test that loads real Pyodide and exercises Advanced mode. The site publishes only from `main`, and only if all of those pass (`.github/workflows/ci.yml`).
 - The page footer shows the version (commit) and build time.
 
-- **Analyze recording:** pick a WAV to get findings, PSD and envelope plots with the predicted bands, and a peak table.
-- **Live mic:** a scrolling spectrogram with ticks for the selected component's predicted lines. **Record 15 s** saves a WAV named for the component and RPM, and analyzes it right away.
+- **Analyze recording:** pick one WAV or a whole session to get findings, PSD and envelope plots with the predicted bands, and a peak table. With a reference clip in the session, each peak is marked local / shared / unclear, and a "where is it loudest" summary ranks the spots for each squeal tone.
+- **Live mic:** a scrolling spectrogram with ticks for the selected component's predicted lines. **Record 15 s** saves a WAV named for the component, cold/warm and RPM, adds it to the page's session and analyzes it right away. Choose **reference spot** as the component for reference takes.
 
 ## How the predictions are calculated
 
@@ -200,8 +211,9 @@ Use the probe tip on bare metal with steady pressure. Mark spots with a paint pe
 3. Phone mic sealed into the stethoscope earpiece tube (tape or a printed adapter).
 4. **Android:** use a recorder that can pick an *unprocessed/raw* audio source and save 48 kHz WAV (RecForge II, for example), or the phone page's own recorder. Normal voice recording applies noise suppression and auto-gain, which wipe out exactly the detail you want.
 5. 10–15 s per clip, same contact pressure each time. Each component at idle, about 1500 and about 2500 RPM.
-6. Name files `component_rpm_date.wav`, e.g. `pspump_1500rpm_2026-12-07.wav`.
-7. **Record a baseline set now**, while things seem fine, so later comparisons are against this engine, not a guess.
+6. **Reference spot first and last** in every session, at each RPM you use. It lets the analyzer tell local sounds from engine-wide ones, and the two takes show whether the engine changed during the session.
+7. Name files `component_rpm_date.wav`, e.g. `pspump_1500rpm_2026-12-07.wav`; `reference_1500rpm_2026-12-07.wav` for the reference; add `-cold` or `-warm` after the part name for a cold vs warm comparison (`pspump-cold_1500rpm_...`). For two reference takes add `_take2` at the end.
+8. **Record a baseline set now**, while things seem fine, so later comparisons are against this engine, not a guess.
 
 ## Reading the output
 
@@ -212,6 +224,8 @@ Use the probe tip on bare metal with steady pressure. Mark spots with a paint pe
 | Strong 2x/3x shaft rate on one component | Misalignment or looseness; strong 1x is imbalance |
 | Strong narrow tone above 1 kHz matching no rotating frequency, changing with load or moisture | Belt stick-slip squeal, not a bearing |
 | Smooth broadband noise, no flagged peaks | Healthy |
+| A finding marked **LOCAL** | Much stronger here than at the reference spot: the source is at or near this part |
+| A finding marked **SHARED** | About as strong at the reference: engine-wide or carried from another part; check the session summary for where it's loudest |
 
 Why the **envelope spectrum** matters: phone mics roll off below about 80–100 Hz, which is
 where shaft rates and many defect frequencies sit. A bearing defect also makes

@@ -98,6 +98,24 @@ const fs = require("fs");
   if (hrows < 2) fail("history rows: " + hrows); else step(`history: ${hrows} entries`);
   if (shots) await page.screenshot({ path: path.join(shots, "adv-history.png"), fullPage: false });
 
+  // Session: add a reference clip; the 1550 defect clip pairs with it and reads LOCAL
+  await page.setInputFiles("#advFiles", [path.join(wavDir, "session", "reference_1550rpm_2026-12-07.wav")]);
+  await page.waitForFunction((n) => document.querySelectorAll("#advClips [data-del]").length === n, files.length + 1, { timeout: 240000 });
+  await page.click('#adv .tabs button[data-pane="sess"]');
+  await page.waitForFunction(() => /paired/.test(document.querySelector("#sessBody").textContent), null, { timeout: 60000 });
+  const sess = await page.textContent("#sessBody");
+  await page.click('#adv .tabs button[data-pane="spec"]');
+  await page.selectOption("#specClip", { label: "alternator_1550rpm_2026-12-07.wav" });
+  const sf = await page.$$eval("#specFindings li", (l) => l.map((x) => x.textContent));
+  if (!/BPFO local/.test(sess)) fail("session pane lacks a local BPFO: " + sess.slice(0, 300));
+  else if (!sf.some((t) => t.startsWith("Compared with reference clip reference_1550rpm"))) fail("findings not paired: " + sf);
+  else if (!sf.some((t) => t.includes("BEARING SUSPECT") && t.includes("[LOCAL"))) fail("bearing not marked LOCAL: " + sf);
+  else step("session: reference paired, bearing LOCAL");
+  if (shots) {
+    await page.click('#adv .tabs button[data-pane="sess"]');
+    await page.screenshot({ path: path.join(shots, "adv-session.png"), fullPage: false });
+  }
+
   const ver = await page.textContent("#version");
   step("footer: " + ver);
   if (errors.length) fail("console errors: " + errors.join(" | "));
